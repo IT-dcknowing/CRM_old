@@ -29,6 +29,10 @@ class AppServiceProvider extends ServiceProvider
         if (config('app.redirect_https')) {
             $this->app['request']->server->set('HTTPS', true);
         }
+
+        // Regles d'acces aux tickets : une instance par requete, qui memorise
+        // le departement de chaque utilisateur le temps de cette requete.
+        $this->app->scoped(\App\Services\Tickets\TicketAccess::class);
     }
 
     public function boot()

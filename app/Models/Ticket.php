@@ -2,7 +2,12 @@
 
 namespace App\Models;
 
+use App\Enums\TicketPriority;
+use App\Enums\TicketStatus;
 use App\Scopes\ActiveScope;
+use App\Services\Tickets\TicketAccess;
+use App\Services\Tickets\TicketRoutingService;
+use Illuminate\Database\Eloquent\Builder;
 use App\Traits\CustomFieldsTrait;
 use App\Traits\HasCompany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -132,6 +137,28 @@ class Ticket extends BaseModel
     public function clientNotifications(): HasMany
     {
         return $this->hasMany(TicketNotification::class, 'ticket_id');
+    }
+
+    /** Tickets que l'utilisateur peut voir (regle unique : TicketAccess). */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        return app(TicketAccess::class)->applyVisibility($query, $user);
+    }
+
+    /** Tickets a orienter manuellement : sans departement, ou departement sans collaborateur actif. */
+    public function scopeToOrient(Builder $query): Builder
+    {
+        return app(TicketRoutingService::class)->applyToOrient($query);
+    }
+
+    public function statusEnum(): TicketStatus
+    {
+        return TicketStatus::from($this->status);
+    }
+
+    public function priorityEnum(): TicketPriority
+    {
+        return TicketPriority::from($this->priority);
     }
 
     public function requester(): BelongsTo

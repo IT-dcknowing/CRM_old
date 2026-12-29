@@ -2,186 +2,75 @@
 
 namespace App\Observers;
 
-use App\Models\Ticket;
-use App\Events\TicketEvent;
 use App\Models\Notification;
+use App\Models\Ticket;
 use App\Models\UniversalSearch;
-use App\Models\TicketAgentGroups;
-use App\Events\TicketRequesterEvent;
-use App\Models\TicketActivity;
-use App\Models\User;
+use App\Services\Tickets\TicketReferenceGenerator;
 use App\Traits\EmployeeActivityTrait;
-use App\Models\LeadSetting;
 
+/**
+ * Intendance des tickets : entreprise, auteur, numerotation, nettoyage.
+ *
+ * Module Tickets du Portail Clients (lot 2) : la logique metier qui vivait ici
+ * a ete deplacee dans App\Services\Tickets, ou elle est explicite et testee :
+ * - historique (TicketActivityLogger, avec anciennes et nouvelles valeurs) ;
+ * - notifications et e-mails (evenements App\Events\Tickets, lot 6) ;
+ * - date de cloture (TicketWorkflowService).
+ * La repartition automatique entre agents (round-robin par groupe) est
+ * retiree : les tickets sont orientes par departement.
+ *
+ * L'ancienne version dependait de request(), user() et company() : elle ne
+ * fonctionnait pas pour un ticket recu par l'API, sans utilisateur connecte
+ * ni entreprise en session, et ecrasait le numero du ticket par max()+1.
+ */
 class TicketObserver
 {
+
     use EmployeeActivityTrait;
 
     public function saving(Ticket $ticket)
     {
-        if (!isRunningInConsoleOrSeeding()) {
-            $userID = (!is_null(user())) ? user()->id : $ticket->user_id;
-            $ticket->last_updated_by = $userID;
+        // L'auteur de la modification est fixe par le service qui la fait ;
+        // a defaut, c'est l'utilisateur connecte.
+        if (!$ticket->isDirty('last_updated_by') && user()) {
+            $ticket->last_updated_by = user()->id;
         }
     }
 
     public function creating(Ticket $model)
     {
-
-        if (company()) {
+        if (!$model->company_id && company()) {
             $model->company_id = company()->id;
         }
 
-        if (!isRunningInConsoleOrSeeding()) {
-            $userID = (!is_null(user())) ? user()->id : $model->user_id;
-            $model->added_by = $userID;
-
-            if ($model->isDirty('status') && $model->status == 'closed') {
-                $model->close_date = now(company()->timezone)->format('Y-m-d');
-            }
-
-            $group_id = request()->assign_group ?: request()->group_id;
-
-            // start Round Robin
-            $ticketSettings = LeadSetting::select('ticket_round_robin_status')->first();
-
-            if ($ticketSettings && $ticketSettings->ticket_round_robin_status == 1) {
-                $agentGroupData = TicketAgentGroups::where('company_id', $model->company_id)
-                    ->where('status', 'enabled')
-                    ->where('group_id', $group_id)
-                    ->pluck('agent_id')
-                    ->toArray();
-
-                $ticketData = $model->where('company_id', $model->company_id)
-                    ->where('group_id', $group_id)
-                    ->whereIn('agent_id', $agentGroupData)
-                    ->whereIn('status', ['open', 'pending'])
-                    ->whereNotNull('agent_id')
-                    ->pluck('agent_id')
-                    ->toArray();
-
-                $diffAgent = array_diff($agentGroupData, $ticketData);
-
-                if (is_null(request()->agent_id)) {
-                    if (!empty($diffAgent)) {
-                        $model->agent_id = current($diffAgent);
-                    }
-                    else {
-                        $agentDuplicateCount = array_count_values($ticketData);
-
-                        if (!empty($agentDuplicateCount)) {
-                            $minVal = min($agentDuplicateCount);
-                            $agent_id = array_search($minVal, $agentDuplicateCount);
-                            $model->agent_id = $agent_id;
-                        }
-                    }
-                }
-                else {
-                    $model->agent_id = request()->agent_id;
-                }
-            }
-            // Round Robin End
+        if (!$model->added_by) {
+            $model->added_by = user()?->id ?? $model->user_id;
         }
 
-        $model->ticket_number = (int)Ticket::max('ticket_number') + 1;
-
+        if (!$model->reference || !$model->ticket_number) {
+            $numbers = app(TicketReferenceGenerator::class)->next();
+            $model->ticket_number = $model->ticket_number ?: $numbers['ticket_number'];
+            $model->reference = $model->reference ?: $numbers['reference'];
+        }
     }
 
     public function created(Ticket $model)
     {
-        $this->createActivity($model, 'create');
-
-        if (!isRunningInConsoleOrSeeding()) {
-            if (user()) {
-                self::createEmployeeActivity(user()->id, 'ticket-created', $model->id, 'ticket');
-            }
-
-            // Send admin notification
-            if (request()->mention_user_ids != '' || request()->mention_user_ids != null) {
-                $model->mentionUser()->sync(request()->mention_user_ids);
-                $mentionArray = explode(',', request()->mention_user_ids);
-                $mentionUserIds = array_intersect($mentionArray, array(request()->agent_id));
-                $unmentionIds = array_diff([request()->agent_id], $mentionArray);
-                $mentionUserIds = $mentionUserIds ?: $mentionArray;
-                $userDetails = User::whereIn('id', $mentionArray)->get();
-
-                event(new TicketEvent($model, $userDetails, 'MentionTicketAgent'));
-
-                if ($unmentionIds != null && $unmentionIds != '' && $model->agent_id != '') {
-                    event(new TicketEvent($model, User::whereIn('id', $unmentionIds)->get(), 'TicketAgent'));
-
-                }
-
-            }
-            else {
-                event(new TicketEvent($model, null, 'NewTicket'));
-            }
-
-            if ($model->requester) {
-
-                event(new TicketRequesterEvent($model, null, $model->requester));
-            }
-
-        }
-    }
-
-    public function updating(Ticket $ticket)
-    {
-        if (!isRunningInConsoleOrSeeding()) {
-            if ($ticket->isDirty('status') && $ticket->status == 'closed') {
-                $ticket->close_date = now(company()->timezone)->format('Y-m-d');
-            }
-
+        if (!isRunningInConsoleOrSeeding() && user()) {
+            self::createEmployeeActivity(user()->id, 'ticket-created', $model->id, 'ticket');
         }
     }
 
     public function updated(Ticket $ticket)
     {
-        if (!isRunningInConsoleOrSeeding()) {
-            if (user()) {
-                self::createEmployeeActivity(user()->id, 'ticket-updated', $ticket->id, 'ticket');
-            }
-
-            if ($ticket->isDirty('agent_id') && $ticket->agent_id != '') {
-                event(new TicketEvent($ticket, null, 'TicketAgent'));
-            }
-
-            if ($ticket->isDirty('agent_id')) {
-                $this->createActivity($ticket, 'assign');
-            }
-
-            if ($ticket->isDirty('group_id')) {
-                $this->createActivity($ticket, 'group');
-            }
-
-            if ($ticket->isDirty('priority')) {
-                $this->createActivity($ticket, 'priority');
-            }
-
-            if ($ticket->isDirty('type_id')) {
-                $this->createActivity($ticket, 'type');
-            }
-
-            if ($ticket->isDirty('channel_id')) {
-                $this->createActivity($ticket, 'channel');
-            }
-
-            if ($ticket->isDirty('status')) {
-                $this->createActivity($ticket, 'status');
-            }
-
+        if (!isRunningInConsoleOrSeeding() && user()) {
+            self::createEmployeeActivity(user()->id, 'ticket-updated', $ticket->id, 'ticket');
         }
     }
 
     public function deleting(Ticket $ticket)
     {
-        $universalSearches = UniversalSearch::where('searchable_id', $ticket->id)->where('module_type', 'ticket')->get();
-
-        if ($universalSearches) {
-            foreach ($universalSearches as $universalSearch) {
-                UniversalSearch::destroy($universalSearch->id);
-            }
-        }
+        UniversalSearch::where('searchable_id', $ticket->id)->where('module_type', 'ticket')->delete();
 
         $notifyData = ['App\Notifications\NewTicket', 'App\Notifications\NewTicketReply', 'App\Notifications\NewTicketRequester', 'App\Notifications\TicketAgent'];
 
@@ -190,31 +79,13 @@ class TicketObserver
         $ticket->reply()->each(function ($reply) {
             $reply->delete();
         });
-
     }
 
     public function deleted(Ticket $ticket)
     {
-
         if (user()) {
             self::createEmployeeActivity(user()->id, 'ticket-deleted');
-
         }
-    }
-
-    public function createActivity($ticket, $type = 'create')
-    {
-        $ticketActivity = new TicketActivity();
-        $ticketActivity->ticket_id = $ticket->id;
-        $ticketActivity->user_id = user()->id ?? $ticket->user_id;
-        $ticketActivity->assigned_to = $ticket->agent_id;
-        $ticketActivity->channel_id = $ticket->channel_id;
-        $ticketActivity->group_id = $ticket->group_id;
-        $ticketActivity->type_id = $ticket->type_id;
-        $ticketActivity->status = $ticket->status;
-        $ticketActivity->priority = $ticket->priority;
-        $ticketActivity->type = $type;
-        $ticketActivity->save();
     }
 
 }

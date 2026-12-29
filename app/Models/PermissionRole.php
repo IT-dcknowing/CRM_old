@@ -95,6 +95,7 @@ class PermissionRole extends BaseModel
             'view_tickets' => PermissionType::BOTH,
             'edit_tickets' => PermissionType::BOTH,
             'delete_tickets' => PermissionType::ADDED,
+            'reply_ticket_client' => PermissionType::ALL,
 
             'view_events' => PermissionType::OWNED,
 

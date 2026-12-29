@@ -902,6 +902,20 @@ class Module extends BaseModel
                     'is_custom' => 1,
                     'name' => 'manage_ticket_groups',
                 ],
+                // Module Tickets du Portail Clients (voir la migration
+                // 2026_12_29_100300_ajoute_les_permissions_du_module_tickets).
+                [
+                    'allowed_permissions' => Permission::ALL_NONE,
+                    'is_custom' => 1,
+                    'name' => 'reply_ticket_client',
+                    'display_name' => 'Reply To Ticket Client',
+                ],
+                [
+                    'allowed_permissions' => Permission::ALL_NONE,
+                    'is_custom' => 1,
+                    'name' => 'manage_ticket_settings',
+                    'display_name' => 'Manage Ticket Settings',
+                ],
 
             ]
 
