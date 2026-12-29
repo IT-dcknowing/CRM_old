@@ -1,0 +1,173 @@
+/* ═══════════════════════════════════════════════════════════════
+   Module Tickets : complements du front « dck » (dck-flow.css).
+   Charge uniquement par les pages du module (@push('styles')).
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Tons de badge absents de dck-flow.css */
+.dck-front.dck-front .dck-badge.is-info   { color:var(--info); background:var(--info-bg); border-color:var(--info-line); }
+.dck-front.dck-front .dck-badge.is-closed { color:var(--tx-2); background:var(--surface-3); border-color:var(--line-strong); }
+
+/* ── Onglets de vues de la liste ─────────────────────────────── */
+.dck-front.dck-front .tk-views {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-bottom:14px;
+}
+.dck-front.dck-front .tk-views a {
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:6px 12px;
+  border:1px solid var(--line);
+  border-radius:var(--r-full);
+  background:var(--surface);
+  color:var(--tx-2);
+  font-size:13px;
+  font-weight:500;
+  text-decoration:none;
+}
+.dck-front.dck-front .tk-views a:hover { border-color:var(--line-strong); color:var(--tx); }
+.dck-front.dck-front .tk-views a.is-active { background:var(--act); border-color:var(--act); color:var(--act-tx); }
+.dck-front.dck-front .tk-views a b {
+  font-family:var(--f-num);
+  font-size:11.5px;
+  font-weight:600;
+  opacity:.75;
+}
+.dck-front.dck-front .tk-views a.is-alert:not(.is-active) { border-color:var(--err-line); color:var(--err); }
+
+/* ── Fiche ticket ────────────────────────────────────────────── */
+.dck-front.dck-front .tk-head {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:16px;
+}
+.dck-front.dck-front .tk-head h1 { margin:4px 0 6px; font-size:22px; font-weight:600; color:var(--tx); }
+.dck-front.dck-front .tk-head__meta { display:flex; flex-wrap:wrap; align-items:center; gap:8px; color:var(--tx-3); font-size:13px; }
+.dck-front.dck-front .tk-head__acts { display:flex; flex-wrap:wrap; gap:8px; }
+
+.dck-front.dck-front .tk-layout {
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) 340px;
+  gap:16px;
+  align-items:start;
+}
+@media (max-width:1100px) {
+  .dck-front.dck-front .tk-layout { grid-template-columns:minmax(0, 1fr); }
+}
+
+.dck-front.dck-front .tk-section { padding:16px 18px; }
+.dck-front.dck-front .tk-section + .tk-section { border-top:1px solid var(--line); }
+.dck-front.dck-front .tk-section h3 {
+  margin:0 0 12px;
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  color:var(--tx-3);
+}
+
+.dck-front.dck-front .tk-alert {
+  padding:10px 14px;
+  margin-bottom:14px;
+  border:1px solid var(--warn-line);
+  border-radius:var(--r-sm);
+  background:var(--warn-bg);
+  color:var(--warn);
+  font-size:13px;
+}
+
+/* Liste de proprietes (colonne de droite) */
+.dck-front.dck-front .tk-props { margin:0; }
+.dck-front.dck-front .tk-props > div {
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  padding:7px 0;
+  border-bottom:1px dashed var(--line);
+  font-size:13px;
+}
+.dck-front.dck-front .tk-props > div:last-child { border-bottom:0; }
+.dck-front.dck-front .tk-props dt { font-weight:400; color:var(--tx-3); }
+.dck-front.dck-front .tk-props dd { margin:0; text-align:right; color:var(--tx); word-break:break-word; }
+
+/* Fil des echanges */
+.dck-front.dck-front .tk-msg {
+  padding:12px 14px;
+  margin-bottom:10px;
+  border:1px solid var(--line);
+  border-radius:var(--r-sm);
+  background:var(--surface);
+}
+.dck-front.dck-front .tk-msg.is-client { background:var(--surface-2); }
+.dck-front.dck-front .tk-msg.is-note   { background:var(--warn-bg); border-color:var(--warn-line); }
+.dck-front.dck-front .tk-msg__head {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  margin-bottom:6px;
+  font-size:12.5px;
+  color:var(--tx-3);
+}
+.dck-front.dck-front .tk-msg__head strong { color:var(--tx); font-weight:600; }
+.dck-front.dck-front .tk-msg__body { font-size:14px; color:var(--tx-2); line-height:1.55; word-break:break-word; }
+.dck-front.dck-front .tk-files { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+
+/* Document */
+.dck-front.dck-front .tk-file {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 10px;
+  border:1px solid var(--line);
+  border-radius:var(--r-sm);
+  background:var(--surface);
+  font-size:12.5px;
+}
+.dck-front.dck-front .tk-file a { color:var(--tx); }
+.dck-front.dck-front .tk-file .tk-file__vis { color:var(--tx-3); font-size:11.5px; }
+
+/* Historique */
+.dck-front.dck-front .tk-timeline { list-style:none; margin:0; padding:0; }
+.dck-front.dck-front .tk-timeline li {
+  position:relative;
+  padding:0 0 12px 18px;
+  font-size:13px;
+  color:var(--tx-2);
+}
+.dck-front.dck-front .tk-timeline li::before {
+  content:"";
+  position:absolute;
+  left:3px;
+  top:6px;
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:var(--tx-4);
+}
+.dck-front.dck-front .tk-timeline li::after {
+  content:"";
+  position:absolute;
+  left:6px;
+  top:15px;
+  bottom:0;
+  width:1px;
+  background:var(--line);
+}
+.dck-front.dck-front .tk-timeline li:last-child::after { display:none; }
+.dck-front.dck-front .tk-timeline small { display:block; color:var(--tx-3); font-size:12px; }
+
+/* Formulaire de message */
+.dck-front.dck-front .tk-composer .nav-link { font-size:13px; }
+.dck-front.dck-front .tk-composer textarea { min-height:120px; }
+.dck-front.dck-front .tk-hint { margin:6px 0 0; font-size:12px; color:var(--tx-3); }
+
+/* Tableau de bord : barres de repartition */
+.dck-front.dck-front .tk-share { display:flex; align-items:center; gap:8px; }
+.dck-front.dck-front .tk-share__track { flex:1; height:6px; border-radius:var(--r-full); background:var(--surface-3); overflow:hidden; }
+.dck-front.dck-front .tk-share__bar { height:100%; background:var(--act); }

@@ -44,6 +44,13 @@ $viewClientDoc = user()->permission('view_client_document');
                     </li>
                     @endif
 
+                    @if (Route::has('tickets.index') && in_array('tickets', user_modules()) && user()->permission('view_tickets') != 'none')
+                    <li>
+                        <x-tab :href="route('clients.show', $client->id).'?tab=tickets'" ajax="false" :text="__('tickets.menu')"
+                            class="tickets" />
+                    </li>
+                    @endif
+
                     <li>
                         <x-tab :href="route('clients.show', $client->id).'?tab=notes_workspace'" ajax="false" :text="__('Notes')"
                             class="notes_workspace" />

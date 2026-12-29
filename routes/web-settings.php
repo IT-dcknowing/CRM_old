@@ -119,6 +119,10 @@ Route::group(['middleware' => 'auth', 'prefix' => 'account/settings'], function 
     // Route::resource('ticket-agents', TicketAgentController::class);
     // Route::get('agent-groups', [TicketAgentController::class, 'agentGroups'])->name('ticket_agents.agent_groups');
 
+    // Module Tickets : orientation des services vers les departements, acces API
+    Route::get('ticket-settings', [TicketSettingController::class, 'index'])->name('ticket-settings.index');
+    Route::put('ticket-settings/services', [TicketSettingController::class, 'updateServices'])->name('ticket-settings.services');
+
     // Route::resource('ticket-settings', TicketSettingController::class);
     // Route::post('/ticket-agent-settings/{companyId}', [TicketSettingController::class, 'updateTicketSettingForAgent'])->name('ticket-agent-settings.update');
     // Route::resource('ticket-groups', TicketGroupController::class);

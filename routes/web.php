@@ -13,6 +13,7 @@ use App\Http\Controllers\ImportController;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TicketDashboardController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\HolidayController;
 
@@ -821,7 +822,24 @@ Route::group(['middleware' => 'auth', 'prefix' => 'account'], function () {
 
         // Route::resource('shifts', EmployeeShiftScheduleController::class);
 
-        // Tickets
+        // Tickets (demandes du Portail Clients). Les anciennes routes
+        // Worksuite ci-dessous restent commentees : groupes d'agents,
+        // formulaire public et tourniquet sont remplaces par les departements.
+        Route::get('tickets/dashboard', [TicketDashboardController::class, 'index'])->name('tickets.dashboard');
+        Route::post('tickets/{id}/status', [TicketController::class, 'changeStatus'])->whereNumber('id')->name('tickets.status');
+        Route::post('tickets/{id}/take', [TicketController::class, 'takeCharge'])->whereNumber('id')->name('tickets.take');
+        Route::post('tickets/{id}/assign', [TicketController::class, 'assign'])->whereNumber('id')->name('tickets.assign');
+        Route::post('tickets/{id}/transfer', [TicketController::class, 'transfer'])->whereNumber('id')->name('tickets.transfer');
+        Route::post('tickets/{id}/priority', [TicketController::class, 'priority'])->whereNumber('id')->name('tickets.priority');
+        Route::post('tickets/{id}/due-date', [TicketController::class, 'dueDate'])->whereNumber('id')->name('tickets.due_date');
+        Route::post('tickets/{id}/messages', [TicketController::class, 'storeMessage'])->whereNumber('id')->name('tickets.messages.store');
+        Route::get('tickets/files/{fileId}', [TicketController::class, 'downloadFile'])->whereNumber('fileId')->name('tickets.files.download');
+        Route::post('tickets/files/{fileId}/visibility', [TicketController::class, 'fileVisibility'])->whereNumber('fileId')->name('tickets.files.visibility');
+        Route::delete('tickets/{id}', [TicketController::class, 'destroy'])->whereNumber('id')->name('tickets.destroy');
+        // L'URL d'une fiche reste /tickets/{numero} : liens des notifications et widgets existants
+        Route::get('tickets/{ticketNumber}', [TicketController::class, 'show'])->whereNumber('ticketNumber')->name('tickets.show');
+        Route::get('tickets', [TicketController::class, 'index'])->name('tickets.index');
+
         // Route::post('tickets/apply-quick-action', [TicketController::class , 'applyQuickAction'])->name('tickets.apply_quick_action');
         // Route::post('tickets/updateOtherData/{id}', [TicketController::class , 'updateOtherData'])->name('tickets.update_other_data');
         // Route::post('tickets/change-status', [TicketController::class , 'changeStatus'])->name('tickets.change-status');

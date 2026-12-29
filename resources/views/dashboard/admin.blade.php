@@ -55,8 +55,9 @@
                 <x-tab :href="route('dashboard.advanced').'?tab=hr'" :text="__('app.menu.hr')" class="hr" ajax="false"/>
             @endif
 
-            @if (in_array('tickets', user_modules()) && $viewTicketDashboard == 'all')
-                <x-tab :href="route('dashboard.advanced').'?tab=ticket'" :text="__('app.menu.ticket')" class="ticket"
+            @if (Route::has('tickets.dashboard') && in_array('tickets', user_modules()) && $viewTicketDashboard == 'all')
+                {{-- Tableau de bord du module Tickets (remplace l'onglet Worksuite) --}}
+                <x-tab :href="route('tickets.dashboard')" :text="__('app.menu.ticket')" class="ticket"
                        ajax="false"/>
             @endif
 

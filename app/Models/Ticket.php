@@ -127,6 +127,18 @@ class Ticket extends BaseModel
         return $this->belongsTo(TicketService::class, 'service_id');
     }
 
+    /** Nature de la demande (devis, assistance technique...). */
+    public function requestType(): BelongsTo
+    {
+        return $this->belongsTo(TicketType::class, 'type_id');
+    }
+
+    /** Canal de reception (« Portail Clients » pour l'API). */
+    public function channel(): BelongsTo
+    {
+        return $this->belongsTo(TicketChannel::class, 'channel_id');
+    }
+
     /** Application (le Portail Clients) qui a transmis la demande. */
     public function apiClient(): BelongsTo
     {

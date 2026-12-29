@@ -103,7 +103,7 @@
 
     @if (in_array('tickets', user_modules()) && in_array('total_unresolved_tickets', $activeWidgets))
         <div class="col-xl-3 col-lg-6 col-md-6">
-            <a href="{{ (Route::has('tickets.index') ? route('tickets.index') : '') . '?status=open' }}">
+            <a href="{{ Route::has('tickets.index') ? route('tickets.index') : '' }}">
                 <x-cards.widget :title="__('modules.tickets.totalUnresolvedTickets')"
                                 :value="floor($counts->totalOpenTickets)" icon="ticket-alt">
                 </x-cards.widget>

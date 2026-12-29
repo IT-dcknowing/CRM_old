@@ -50,6 +50,19 @@ enum TicketStatus: string
         };
     }
 
+    /** Ton du badge dans le front « dck » (classes .dck-badge.is-*). */
+    public function tone(): string
+    {
+        return match ($this) {
+            self::Open => 'err',
+            self::Todo => 'wait',
+            self::InProgress => 'info',
+            self::Pending => 'warn',
+            self::Resolved => 'ok',
+            self::Closed => 'closed',
+        };
+    }
+
     /** Statuts accessibles depuis celui-ci. */
     public function allowedTransitions(): array
     {

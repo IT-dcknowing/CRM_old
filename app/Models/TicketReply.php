@@ -56,6 +56,21 @@ class TicketReply extends BaseModel
         'deleted_at' => 'datetime',
     ];
 
+    /**
+     * Message pret a afficher : texte seul, retours a la ligne conserves.
+     *
+     * Les messages du module sont deja echappes a l'ecriture ; cette seconde
+     * barriere neutralise aussi tout HTML enregistre par d'autres chemins
+     * (anciens tickets Worksuite) avant un affichage non echappe.
+     */
+    public function safeMessage(): string
+    {
+        $texte = preg_replace('#<br\s*/?>(\r?\n)?|</p>\s*<p[^>]*>#i', "\n", (string) $this->message);
+        $texte = html_entity_decode(strip_tags($texte), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return nl2br(e(trim($texte)), false);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id')->withoutGlobalScope(ActiveScope::class);

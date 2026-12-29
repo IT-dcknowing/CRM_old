@@ -908,6 +908,19 @@ class ClientController extends AccountBaseController
             break;
         case 'notes':
             return $this->notes();
+        case 'tickets':
+            // Demandes du client recues par le Portail Clients, dans le
+            // perimetre de l'utilisateur (departement, ou tout pour la Direction)
+            abort_403(!in_array('tickets', user_modules()));
+
+            $this->tickets = \App\Models\Ticket::visibleTo(user())
+                ->with(['department:id,team_name', 'agent:id,name,image', 'service:id,label'])
+                ->where('user_id', $this->client->id)
+                ->latest('id')
+                ->limit(200)
+                ->get();
+            $this->view = 'clients.ajax.tickets';
+            break;
         case 'notes_workspace':
             $this->notes = \App\Models\Note::where('noteable_id', $id)
                 ->where('noteable_type', \App\Models\User::class)

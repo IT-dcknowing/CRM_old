@@ -73,12 +73,11 @@
                                  :text="__('app.menu.taxSettings')"/>
         @endif
 
-        {{-- [MODULE RETIRE] Parametres tickets
-        @if (user()->permission('manage_ticket_setting') == 'all' && in_array('tickets', user_modules()))
+        {{-- Module Tickets : orientation des services et acces API du Portail Clients --}}
+        @if (user()->permission('manage_ticket_settings') == 'all' && in_array('tickets', user_modules()))
             <x-setting-menu-item :active="$activeMenu" menu="ticket_settings" :href="route('ticket-settings.index')"
-                                 :text="__('app.menu.ticketSettings')"/>
+                                 :text="__('tickets.settings')"/>
         @endif
-        --}}
 
         @if (user()->permission('manage_project_setting') == 'all' && in_array('projects', user_modules()))
             <x-setting-menu-item :active="$activeMenu" menu="project_settings" :href="route('project-settings.index')"

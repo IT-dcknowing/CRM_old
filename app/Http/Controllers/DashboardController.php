@@ -104,6 +104,16 @@ class DashboardController extends AccountBaseController
 
             $tab = request('tab');
 
+            // L'ancien onglet « Ticket » (statuts et groupes Worksuite) est
+            // remplace par le tableau de bord du module Tickets, des que ce
+            // module est actif.
+            $voitVueGenerale = in_array('admin', user_roles()) || $this->sidebarUserPermissions['view_overview_dashboard'] == 4;
+
+            if (\Illuminate\Support\Facades\Route::has('tickets.dashboard') && in_array('tickets', user_modules())
+                && ($tab === 'ticket' || (!$tab && !$voitVueGenerale))) {
+                return redirect()->route('tickets.dashboard');
+            }
+
             switch ($tab) {
             case 'ticket':
                 $this->ticketDashboard();

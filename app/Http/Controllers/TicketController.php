@@ -2,599 +2,263 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
-use App\Helper\Reply;
-use App\Models\Ticket;
-use App\Models\TicketTag;
-use App\Models\TicketType;
-use App\Models\TicketGroup;
-use App\Models\TicketSettingForAgents;
-use App\Models\TicketReply;
-use Illuminate\Http\Request;
-use App\Models\TicketChannel;
-use App\Models\TicketTagList;
-use App\Models\TicketAgentGroups;
-use Illuminate\Support\Facades\DB;
 use App\DataTables\TicketDataTable;
-use App\Models\TicketReplyTemplate;
-use App\Http\Requests\Tickets\StoreTicket;
-use App\Http\Requests\Tickets\UpdateTicket;
-use App\Models\Project;
+use App\Enums\TicketPriority;
+use App\Enums\TicketStatus;
+use App\Helper\Reply;
+use App\Http\Requests\Tickets\TicketMessageRequest;
+use App\Models\Team;
+use App\Models\Ticket;
+use App\Models\TicketFile;
+use App\Models\TicketReply;
+use App\Models\TicketService;
+use App\Models\User;
+use App\Services\Tickets\TicketAccess;
+use App\Services\Tickets\TicketActionException;
+use App\Services\Tickets\TicketActivityPresenter;
+use App\Services\Tickets\TicketListQuery;
+use App\Services\Tickets\TicketRoutingService;
+use App\Services\Tickets\TicketWorkflowService;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
+/**
+ * Ecrans internes du module Tickets : liste, fiche et actions de traitement.
+ *
+ * Le controleur ne porte aucune regle metier : droits, transitions et
+ * historique sont decides par TicketAccess et TicketWorkflowService. Il
+ * valide les saisies, charge ce que les vues affichent et traduit un refus
+ * metier (TicketActionException) en message pour l'utilisateur.
+ *
+ * Les actions repondent en JSON ($.easyAjax) ; la fiche se recharge ensuite.
+ */
 class TicketController extends AccountBaseController
 {
 
     public function __construct()
     {
         parent::__construct();
-        $this->pageTitle = 'app.menu.tickets';
+        $this->pageTitle = 'tickets.menu';
+
         $this->middleware(function ($request, $next) {
-            abort_403(!in_array('tickets', $this->user->modules));
+            abort_403(!in_array('tickets', $this->user->modules) || in_array('client', user_roles()));
 
             return $next($request);
         });
     }
 
-    public function index(TicketDataTable $dataTable)
+    public function index(TicketDataTable $dataTable, TicketListQuery $lists, TicketAccess $access)
     {
-        $this->viewPermission = user()->permission('view_tickets');
-        abort_403(!in_array($this->viewPermission, ['all', 'added', 'owned', 'both']));
-
-        $managePermission = user()->permission('manage_ticket_agent');
+        abort_403(!$access->isAdmin(user()) && user()->permission('view_tickets') === 'none');
 
         if (!request()->ajax()) {
-            $this->channels = TicketChannel::all();
-            $this->groups = $managePermission == 'none' ? null : TicketGroup::with(['enabledAgents' => function ($q) use ($managePermission) {
-
-                if ($managePermission == 'added') {
-                    $q->where('added_by', user()->id);
-                }
-                elseif ($managePermission == 'owned') {
-                    $q->where('agent_id', user()->id);
-                }
-                elseif ($managePermission == 'both') {
-                    $q->where('agent_id', user()->id)->orWhere('added_by', user()->id);
-                }
-                else {
-                    $q->get();
-                }
-
-            }, 'enabledAgents.user'])->get();
-
-            $this->types = TicketType::all();
-            $this->tags = TicketTagList::all();
-            $this->projects = Project::allProjects();
+            $this->activeView = in_array(request('view'), TicketListQuery::VIEWS, true) ? request('view') : 'all';
+            $this->counts = $lists->counts(user());
+            $this->departments = Team::orderBy('team_name')->get(['id', 'team_name']);
+            $this->services = TicketService::orderBy('position')->orderBy('label')->get(['id', 'label']);
+            $this->statuses = TicketStatus::cases();
+            $this->priorities = TicketPriority::cases();
+            $this->clients = User::withoutGlobalScopes()
+                ->whereIn('id', $lists->visible(user())->select('tickets.user_id')->distinct())
+                ->orderBy('name')
+                ->get(['id', 'name', 'email']);
+            $this->canDelete = $this->canDelete($access);
         }
 
         return $dataTable->render('tickets.index', $this->data);
-
     }
 
-    public function applyQuickAction(Request $request)
+    public function show($ticketNumber, TicketAccess $access, TicketRoutingService $routing, TicketActivityPresenter $presenter)
     {
-        switch ($request->action_type) {
-        case 'delete':
-            $this->deleteRecords($request);
+        $ticket = Ticket::with([
+            'requester.clientDetails',
+            'agent',
+            'department',
+            'service',
+            'requestType',
+            'channel',
+        ])->where('ticket_number', $ticketNumber)->firstOrFail();
 
-            return Reply::success(__('messages.deleteSuccess'));
-        case 'change-status':
-            $this->changeBulkStatus($request);
+        abort_403(!$access->canView(user(), $ticket));
 
-            return Reply::success(__('messages.updateSuccess'));
-        default:
-            return Reply::error(__('messages.selectAction'));
-        }
+        $this->ticket = $ticket;
+        $this->pageTitle = $ticket->reference ?: ('#' . $ticket->ticket_number);
+
+        $this->replies = TicketReply::with(['user', 'files'])
+            ->where('ticket_id', $ticket->id)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
+
+        $this->activities = $presenter->present($ticket->activities()->with('user')->reorder()->orderByDesc('id')->get());
+        $this->documents = $this->replies->flatMap(fn ($reply) => $reply->files->map(function ($file) use ($reply) {
+            $file->setRelation('reply', $reply);
+
+            return $file;
+        }));
+
+        $this->canTreat = $access->canTreat(user(), $ticket);
+        $this->canReply = $access->canReplyToClient(user(), $ticket);
+        $this->canDelete = $this->canDelete($access) && $access->canView(user(), $ticket);
+        $this->needsOrientation = $routing->needsOrientation($ticket);
+
+        // Statuts proposes : transitions permises, rouverture selon les droits
+        $courant = $ticket->statusEnum();
+        $this->nextStatuses = array_values(array_filter(
+            $courant->allowedTransitions(),
+            fn (TicketStatus $s) => !$courant->isReopeningTo($s) || $access->canReopen(user(), $ticket)
+        ));
+
+        $this->departments = Team::orderBy('team_name')->get(['id', 'team_name']);
+        $this->agents = $ticket->department_id
+            ? User::withoutGlobalScopes()->whereIn('id', $access->activeMemberIds((int) $ticket->department_id))->orderBy('name')->get(['id', 'name', 'image', 'email'])
+            : collect();
+        $this->priorities = TicketPriority::cases();
+        $this->possibleDuplicateOf = $ticket->requester?->clientDetails?->possible_duplicate_of;
+
+        return view('tickets.show', $this->data);
     }
 
-    protected function deleteRecords($request)
+    public function changeStatus(Request $request, $id, TicketWorkflowService $workflow)
     {
-        abort_403(user()->permission('delete_tickets') != 'all');
+        $data = $request->validate([
+            'status' => ['required', Rule::in(TicketStatus::values())],
+            'message' => 'nullable|string|max:20000',
+            'notify_client' => 'nullable|boolean',
+        ]);
 
-        Ticket::whereIn('id', explode(',', $request->row_ids))->delete();
+        return $this->act(fn () => $workflow->changeStatus(
+            $this->ticket($id),
+            $data['status'],
+            user(),
+            $this->html($data['message'] ?? null),
+            (bool) ($data['notify_client'] ?? false)
+        ), 'tickets.messages.statusChanged');
     }
 
-    protected function changeBulkStatus($request)
+    public function takeCharge($id, TicketWorkflowService $workflow)
     {
-        abort_403(user()->permission('edit_tickets') != 'all');
-
-        Ticket::whereIn('id', explode(',', $request->row_ids))->update(['status' => $request->status]);
+        return $this->act(fn () => $workflow->takeCharge($this->ticket($id), user()), 'tickets.messages.taken');
     }
 
-    public function create()
+    public function assign(Request $request, $id, TicketWorkflowService $workflow)
     {
-        $this->addPermission = user()->permission('add_tickets');
-        abort_403(!in_array($this->addPermission, ['all', 'added']));
+        $data = $request->validate(['agent_id' => 'nullable|integer']);
 
-        $this->groups = TicketGroup::with('enabledAgents', 'enabledAgents.user')->get();
-        $this->types = TicketType::all();
-        $this->channels = TicketChannel::all();
-        $this->templates = TicketReplyTemplate::all();
-        $this->employees = User::allEmployees(null, true, ($this->addPermission == 'all' ? 'all' : null));
-        $this->clients = User::allClients();
-        $this->countries = countries();
-        $this->lastTicket = Ticket::orderBy('id', 'desc')->first();
-        $this->pageTitle = __('modules.tickets.addTicket');
+        $agent = !empty($data['agent_id']) ? User::withoutGlobalScopes()->findOrFail($data['agent_id']) : null;
 
-        $ticket = new Ticket();
-
-        $getCustomFieldGroupsWithFields = $ticket->getCustomFieldGroupsWithFields();
-
-        if ($getCustomFieldGroupsWithFields) {
-            $this->fields = $getCustomFieldGroupsWithFields->fields;
-        }
-
-
-        if (request()->default_client) {
-            $this->client = User::find(request()->default_client);
-        }
-
-        $this->view = 'tickets.ajax.create';
-
-        if (request()->ajax()) {
-            return $this->returnAjax($this->view);
-        }
-
-        return view('tickets.create', $this->data);
-
+        return $this->act(fn () => $workflow->assignAgent($this->ticket($id), $agent, user()), 'tickets.messages.assigned');
     }
 
-    public function store(StoreTicket $request)
+    public function transfer(Request $request, $id, TicketWorkflowService $workflow)
     {
+        $data = $request->validate([
+            'department_id' => 'nullable|integer',
+            'reason' => 'nullable|string|max:1000',
+        ]);
 
-        $ticket = new Ticket();
-        $ticket->subject = $request->subject;
-        $ticket->status = 'open';
-        $ticket->user_id = ($request->requester_type == 'employee') ? $request->user_id : $request->client_id;
-
-        $ticket->agent_id = $request->agent_id;
-        $ticket->type_id = $request->type_id;
-        $ticket->priority = $request->priority;
-        $ticket->channel_id = $request->channel_id;
-        $ticket->group_id = $request->group_id;
-        $ticket->project_id = $request->project_id;
-        $ticket->save();
-
-        // Save first message
-        $reply = new TicketReply();
-        $reply->message = trim_editor($request->description);
-        $reply->ticket_id = $ticket->id;
-        $reply->user_id = $this->user->id; // Current logged in user
-        $reply->save();
-
-        // To add custom fields data
-        if ($request->custom_fields_data) {
-            $ticket->updateCustomFieldData($request->custom_fields_data);
-        }
-
-        // Save tags
-        $tags = collect(json_decode($request->tags))->pluck('value');
-
-        foreach ($tags as $tag) {
-            $tag = TicketTagList::firstOrCreate([
-                'tag_name' => $tag
-            ]);
-            $ticket->ticketTags()->attach($tag);
-        }
-
-        // Log search
-        $this->logSearchEntry($ticket->ticket_number, $ticket->subject, 'tickets.show', 'ticket');
-
-        $redirectUrl = urldecode($request->redirect_url);
-
-        if ($redirectUrl == '') {
-            $redirectUrl = route('tickets.index');
-        }
-
-        return Reply::successWithData(__('messages.recordSaved'), ['replyID' => $reply->id, 'redirectUrl' => $redirectUrl]);
+        return $this->act(fn () => $workflow->transferDepartment(
+            $this->ticket($id),
+            !empty($data['department_id']) ? (int) $data['department_id'] : null,
+            user(),
+            isset($data['reason']) ? trim($data['reason']) : null
+        ), 'tickets.messages.transferred');
     }
 
-    public function show($ticketNumber)
+    public function priority(Request $request, $id, TicketWorkflowService $workflow)
     {
-        $managePermission = user()->permission('manage_ticket_agent');
-        $this->ticket = Ticket::with('project', 'reply.user.employeeDetail.designation:id,name', 'reply.files')
-            ->where('ticket_number', $ticketNumber)
-            ->firstOrFail();
+        $data = $request->validate(['priority' => ['required', Rule::in(TicketPriority::values())]]);
 
-        // abort_403(!$this->ticket->canViewTicket());
-
-        $this->ticket = $this->ticket->withCustomFields();
-        $this->pageTitle = __('app.menu.ticket') . '#' . $this->ticket->ticket_number;
-
-        $this->groups = TicketGroup::with('enabledAgents', 'enabledAgents.user')->get();
-        $this->types = TicketType::all();
-        $this->channels = TicketChannel::all();
-        $this->templates = TicketReplyTemplate::all();
-        $this->employees = User::withRole('employee')
-            ->join('employee_details', 'employee_details.user_id', '=', 'users.id')
-            ->leftJoin('designations', 'employee_details.designation_id', '=', 'designations.id')
-            ->select('users.id', 'users.company_id', 'users.name', 'users.email', 'users.created_at', 'users.image', 'designations.name as designation_name', 'users.email_notifications', 'users.mobile', 'users.country_id', 'users.status')->get();
-        
-        $this->agents = TicketAgentGroups::query();
-
-            if ($managePermission == 'added') {
-                $this->agents->where('added_by', user()->id);
-            } elseif ($managePermission == 'owned') {
-                $this->agents->where('agent_id', user()->id);
-            } elseif ($managePermission == 'both') {
-                $this->agents->where(function($q) {
-                    $q->where('agent_id', user()->id)
-                      ->orWhere('added_by', user()->id);
-                });
-            } elseif ($managePermission == 'none') {
-                $this->agents->where('agent_id', user()->id);
-            }
-
-            $this->agents = $this->agents->get();
-
-        $this->ticketAgents = $this->employees->whereIn('id', $this->agents->pluck('agent_id'));
-        // for the above
-        $this->ticketChart = $this->ticketChartData($this->ticket->user_id);
-
-        $getCustomFieldGroupsWithFields = $this->ticket->getCustomFieldGroupsWithFields();
-
-        if ($getCustomFieldGroupsWithFields) {
-            $this->fields = $getCustomFieldGroupsWithFields->fields;
-        }
-
-        return view('tickets.edit', $this->data);
+        return $this->act(fn () => $workflow->changePriority($this->ticket($id), $data['priority'], user()), 'tickets.messages.priorityChanged');
     }
 
-    public function ticketChartData($id)
+    public function dueDate(Request $request, $id, TicketWorkflowService $workflow)
     {
-        $labels = ['open', 'pending', 'resolved', 'closed'];
-        $data['labels'] = [__('app.open'), __('app.pending'), __('app.resolved'), __('app.closed')];
-        $data['colors'] = ['#D30000', '#FCBD01', '#2CB100', '#1d82f5'];
-        $data['values'] = [];
+        $data = $request->validate(['due_date' => 'nullable|date_format:Y-m-d']);
 
-        foreach ($labels as $label) {
-            $data['values'][] = Ticket::where('user_id', $id)->where('status', $label)->count();
-        }
-
-        return $data;
+        return $this->act(fn () => $workflow->setDueDate($this->ticket($id), $data['due_date'] ?? null, user()), 'tickets.messages.dueDateChanged');
     }
 
-    public function update(UpdateTicket $request, $id)
+    public function storeMessage(TicketMessageRequest $request, $id, TicketWorkflowService $workflow)
     {
-        $ticket = Ticket::findOrFail($id);
-        $ticket->status = $request->status;
-        $ticket->save();
+        $ticket = $this->ticket($id);
+        $message = $this->html($request->input('message')) ?? '';
+        $files = $request->file('files', []);
 
-        if ($request->type == 'reply') {
-            $reply = new TicketReply();
-            $reply->message = $request->message;
-            $reply->ticket_id = $ticket->id;
-            $reply->user_id = $this->user->id; // Current logged in user
-            $reply->type = $request->type;
-            $reply->save();
-
-            return Reply::successWithData(__('messages.ticketReplySuccess'), ['reply_id' => $reply->id]);
+        if ($request->input('type') === 'reply') {
+            return $this->act(fn () => $workflow->replyToClient($ticket, user(), $message, $files), 'tickets.messages.replySent');
         }
 
-        if ($request->type == 'note') {
-            $reply = new TicketReply();
-            $reply->message = $request->message2;
-            $reply->ticket_id = $ticket->id;
-            $reply->user_id = $this->user->id; // Current logged in user
-            $reply->type = $request->type;
-
-            $reply->save();
-
-            $reply->users()->sync(request()->user_id);
-
-            return Reply::successWithData(__('messages.noteAddedSuccess'), ['reply_id' => $reply->id]);
-        }
-
-        return Reply::dataOnly(['status' => 'success']);
+        return $this->act(fn () => $workflow->addNote($ticket, user(), $message, $files), 'tickets.messages.noteAdded');
     }
 
-    public function destroy($id)
+    public function fileVisibility(Request $request, $fileId, TicketWorkflowService $workflow)
     {
-        $ticket = Ticket::findOrFail($id);
+        $data = $request->validate(['visible' => 'required|boolean']);
+        $file = $this->file($fileId);
 
-        abort_403(!$ticket->canDeleteTicket());
-
-        Ticket::destroy($id);
-
-        return Reply::success(__('messages.deleteSuccess'));
-
+        return $this->act(fn () => $workflow->setFileVisibility($file, (bool) $data['visible'], user()), 'tickets.messages.fileVisibility');
     }
 
-    public function updateOtherData(Request $request, $id)
+    public function downloadFile($fileId, TicketAccess $access)
     {
-        $ticket = Ticket::findOrFail($id);
-        $ticket->group_id = $request->group_id;
-        $ticket->type_id = $request->type_id;
-        $ticket->priority = $request->priority;
-        $ticket->channel_id = $request->channel_id;
-        $ticket->status = $request->status;
+        $file = $this->file($fileId);
+        $reply = TicketReply::withTrashed()->findOrFail($file->ticket_reply_id);
+        $ticket = Ticket::findOrFail($reply->ticket_id);
 
-        $agentGroupData = TicketAgentGroups::where('company_id', company()->id)
-            ->where('status', 'enabled')
-            ->where('group_id', request()->group_id)
-            ->pluck('agent_id')
-            ->toArray();
+        abort_403(!$access->canView(user(), $ticket));
 
-        $ticketData = $ticket->where('company_id', company()->id)
-            ->where('group_id', request()->group_id)
-            ->whereIn('agent_id', $agentGroupData)
-            ->whereIn('status', ['open', 'pending'])
-            ->whereNotNull('agent_id')
-            ->pluck('agent_id')
-            ->toArray();
-
-        $diffAgent = array_diff($agentGroupData, $ticketData);
-
-        if (is_null(request()->agent_id)) {
-
-            if (!empty($diffAgent)) {
-                $ticket->agent_id = current($diffAgent);
-            }
-            else {
-                $agentDuplicateCount = array_count_values($ticketData);
-
-                if (!empty($agentDuplicateCount)) {
-                    $minVal = min($agentDuplicateCount);
-                    $agentId = array_search($minVal, $agentDuplicateCount);
-                    $ticket->agent_id = $agentId;
-                }
-
-            }
-        }
-        else {
-            $ticket->agent_id = request()->agent_id;
-        }
-
-        $ticket->save();
-
-        // Save tags
-        $tags = collect(json_decode($request->tags))->pluck('value');
-        TicketTag::where('ticket_id', $ticket->id)->delete();
-
-        foreach ($tags as $tag) {
-            $tag = TicketTagList::firstOrCreate([
-                'tag_name' => $tag
-            ]);
-            $ticket->ticketTags()->attach($tag);
-        }
-
-        return Reply::success(__('messages.updateSuccess'));
+        return download_local_s3($file, TicketFile::FILE_PATH . '/' . $file->ticket_reply_id . '/' . $file->hashname);
     }
 
-    public function refreshCount(Request $request)
+    public function destroy($id, TicketAccess $access)
     {
-        $viewPermission = user()->permission('view_tickets');
+        $ticket = $this->ticket($id);
 
-        $tickets = Ticket::with('agent','group.enabledAgents');
+        abort_403(!$this->canDelete($access) || !$access->canView(user(), $ticket));
 
-        if (!is_null($request->startDate) && $request->startDate != '') {
-            $startDate = companyToDateString($request->startDate);
-            $tickets->where(DB::raw('DATE(`updated_at`)'), '>=', $startDate);
-        }
+        $ticket->delete();
 
-        if (!is_null($request->endDate) && $request->endDate != '') {
-            $endDate = companyToDateString($request->endDate);
-            $tickets->where(DB::raw('DATE(`updated_at`)'), '<=', $endDate);
-        }
-
-        $tagIds = is_array($request->tagId) ? $request->tagId : explode(',', $request->tagId);
-        $totalTagLists = TicketTagList::all();
-        $totaltags = ($totalTagLists->count() + 1) - count($tagIds);
-
-        if (is_array($request->tagId) && $request->tagId[0] !== 'all') {
-            $tickets->join('ticket_tags', 'ticket_tags.ticket_id', 'tickets.id')
-              ->whereIn('ticket_tags.tag_id', $tagIds)
-              ->groupBy('tickets.id');
-        } elseif(is_array($request->tagId) && $request->tagId[0] !== 'all' && $totaltags > 0){
-            $tickets->join('ticket_tags', 'ticket_tags.ticket_id', 'tickets.id')
-                ->whereIn('ticket_tags.tag_id', $tagIds)
-                ->groupBy('tickets.id');
-        } elseif(is_array($request->tagId) && $request->tagId[0] == 'all' && $totaltags > 0 && count($tagIds) !== 1){
-            $tickets->leftJoin('ticket_tags', 'ticket_tags.ticket_id', '=', 'tickets.id')
-                ->where(function ($query) use ($tagIds) {
-                    $query->whereIn('ticket_tags.tag_id', $tagIds)
-                        ->orWhereNull('ticket_tags.tag_id');
-                })->groupBy('tickets.id');
-        }elseif(is_array($request->tagId) && $request->tagId[0] == 'all' && count($tagIds) == 1){
-            $tickets->whereNotExists(function ($query) {
-                    $query->select(DB::raw(1))
-                        ->from('ticket_tags')
-                        ->whereColumn('ticket_tags.ticket_id', 'tickets.id');
-                });
-        }
-
-        if (!is_null($request->agentId) && $request->agentId != 'all') {
-            $tickets->where('agent_id', '=', $request->agentId);
-        }
-
-        if (!is_null($request->priority) && $request->priority != 'all') {
-            $tickets->where('priority', '=', $request->priority);
-        }
-
-        if (!is_null($request->channelId) && $request->channelId != 'all') {
-            $tickets->where('channel_id', '=', $request->channelId);
-        }
-
-        if (!is_null($request->typeId) && $request->typeId != 'all') {
-            $tickets->where('type_id', '=', $request->typeId);
-        }
-
-        if (!is_null($request->groupId) && $request->groupId != 'all') {
-            $tickets->where('group_id', '=', $request->groupId);
-        }
-
-        if (!is_null($request->projectID) && $request->projectID != 'all') {
-            $tickets->whereHas('project', function ($q) use ($request) {
-                $q->withTrashed()->where('tickets.project_id', $request->projectID);
-            });
-        }
-
-        $userAssignedInGroup = false;
-        if(in_array('employee', user_roles()) && !in_array('admin', user_roles()) && !in_array('client', user_roles())){
-            $userAssignedInGroup = TicketGroup::whereHas('enabledAgents', function ($query) {
-                $query->where('agent_id', user()->id)->orWhereNull('agent_id');
-            })->exists();
-        }
-
-        if($userAssignedInGroup == false){
-
-            if ($viewPermission == 'added') {
-                $tickets->where('added_by', '=', user()->id);
-            }
-
-            if ($viewPermission == 'owned') {
-                $tickets->where(function ($query) {
-                    $query->where('user_id', '=', user()->id)
-                        ->orWhere('agent_id', '=', user()->id);
-                });
-            }
-
-            if ($viewPermission == 'both') {
-                $tickets->where(function ($query) {
-                    $query->where('user_id', '=', user()->id)
-                        ->orWhere('added_by', '=', user()->id)
-                        ->orWhere('agent_id', '=', user()->id);
-                });
-            }
-        }else{
-
-            $ticketSetting = TicketSettingForAgents::first();
-
-            if($ticketSetting?->ticket_scope == 'group_tickets'){
-
-                $userGroupIds = TicketGroup::whereHas('enabledAgents', function ($query) {
-                    $query->where('agent_id', user()->id);
-                })->pluck('id')->toArray();
-
-                $ticketSettingGroupIds = is_array($ticketSetting?->group_id) ? $ticketSetting?->group_id : explode(',', $ticketSetting?->group_id);
-
-                // Find the common group IDs
-                $commonGroupIds = array_intersect($userGroupIds, $ticketSettingGroupIds);
-
-                if($commonGroupIds){
-                    $tickets->where(function ($query) use ($commonGroupIds) {
-                        $query->where(function ($subQuery) use ($commonGroupIds) {
-                            // Conditions related to user and agent
-                            $subQuery->where('user_id', '=', user()->id)
-                                ->orWhere('added_by', '=', user()->id)
-                                ->orWhere('agent_id', '=', user()->id)
-                                ->orWhere('agent_id', '!=', user()->id)
-                                ->whereIn('group_id', $commonGroupIds);
-                        })
-                        // Add orWhere for tickets where agent_id is null
-                        ->orWhere(function ($subQuery) use ($commonGroupIds) {
-                            $subQuery->whereNull('agent_id')
-                                ->whereIn('group_id', $commonGroupIds);
-                        });
-                    });
-                }else{
-                    $tickets->where(function ($query) use ($userGroupIds) {
-                        $query->where(function ($subQuery) use ($userGroupIds) {
-                            // Conditions related to user and agent
-                            $subQuery->where('user_id', '=', user()->id)
-                                ->orWhere('added_by', '=', user()->id)
-                                ->orWhere('agent_id', '=', user()->id)
-                                ->orWhere('agent_id', '!=', user()->id)
-                                ->whereIn('group_id', $userGroupIds);
-                        })
-                        // Add orWhere for tickets where agent_id is null
-                        ->orWhere(function ($subQuery) use ($userGroupIds) {
-                            $subQuery->whereNull('agent_id')
-                                ->whereIn('group_id', $userGroupIds);
-                        });
-                    });
-                }
-            }
-
-            if($ticketSetting?->ticket_scope == 'assigned_tickets'){
-                $tickets->where(function ($query) {
-                    $query->where('agent_id', '=', user()->id)
-                        ->orWhere('user_id', '=', user()->id)
-                        ->orWhere('added_by', '=', user()->id);
-                });
-            }
-        }
-
-        $tickets = $tickets->get();
-
-        $openTickets = $tickets->filter(function ($value, $key) {
-            return $value->status == 'open';
-        })->count();
-
-        $pendingTickets = $tickets->filter(function ($value, $key) {
-            return $value->status == 'pending';
-        })->count();
-
-        $resolvedTickets = $tickets->filter(function ($value, $key) {
-            return $value->status == 'resolved';
-        })->count();
-
-        $closedTickets = $tickets->filter(function ($value, $key) {
-            return $value->status == 'closed';
-        })->count();
-
-        $totalTickets = $tickets->count();
-
-        $ticketData = [
-            'totalTickets' => $totalTickets,
-            'closedTickets' => $closedTickets,
-            'openTickets' => $openTickets,
-            'pendingTickets' => $pendingTickets,
-            'resolvedTickets' => $resolvedTickets
-        ];
-
-        return Reply::dataOnly($ticketData);
+        return Reply::redirect(route('tickets.index'), __('tickets.messages.deleted'));
     }
 
-    public function changeStatus(Request $request)
+    /**
+     * Supprimer un ticket est reserve aux droits complets : un ticket est la
+     * trace d'une demande client, il se ferme plutot qu'il ne s'efface.
+     */
+    private function canDelete(TicketAccess $access): bool
     {
-        $ticket = Ticket::findOrFail($request->ticketId);
-
-        abort_403(!$ticket->canEditTicket());
-
-        $ticket->update(['status' => $request->status]);
-
-        return Reply::successWithData(__('messages.updateSuccess'), ['status' => 'success']);
+        return $access->isAdmin(user()) || user()->permission('delete_tickets') === 'all';
     }
 
-    public function agentGroup($id, $exceptThis = null)
+    private function ticket($id): Ticket
     {
-        $groups = TicketGroup::with('enabledAgents', 'enabledAgents.user');
-        $groups = $groups->where('id', $id)->first();
-        $ticketNumber = request()->ticketNumber;
-        $ticket = Ticket::where('ticket_number', $ticketNumber)->first();
-        $groupData = [];
-        $userData = [];
+        return Ticket::findOrFail((int) $id);
+    }
 
-        if (isset($groups) && count($groups->enabledAgents) > 0) {
-            $data = [];
-            foreach ($groups->enabledAgents as $agent) {
+    private function file($id): TicketFile
+    {
+        return TicketFile::findOrFail((int) $id);
+    }
 
-                if($agent->user->id == (int)$exceptThis) {
-                    continue;
-                }
+    /** Texte saisi -> HTML sur : echappe, retours a la ligne conserves. */
+    private function html(?string $text): ?string
+    {
+        $text = $text === null ? null : trim($text);
 
-                $selected = !is_null($ticket) && $agent->user->id == $ticket->agent_id;
+        return $text === null || $text === '' ? null : nl2br(e($text), false);
+    }
 
-                $url = route('employees.show', [$agent->user->id]);
-                $userData[] = ['id' => $agent->user->id, 'value' => $agent->user->name, 'image' => $agent->user->image_url, 'link' => $url];
-
-                $data[] = view('components.user-option', [
-                    'user' => $agent->user,
-                    'agent' => false,
-                    'pill' => false,
-                    'selected' => $selected,
-                ])->render();
-            }
-
-            $groupData = $userData;
-        }
-        else {
-            $data = '<option value="">--</option>';
+    /** Execute une action metier ; un refus devient un message d'erreur. */
+    private function act(callable $action, string $successKey): array
+    {
+        try {
+            $action();
+        } catch (TicketActionException $e) {
+            return Reply::error($e->getMessage(), $e->reason);
         }
 
-        return Reply::dataOnly(['data' => $data, 'groupData' => $groupData]);
-
-
+        return Reply::success(__($successKey));
     }
 
 }

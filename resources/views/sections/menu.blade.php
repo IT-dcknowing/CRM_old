@@ -119,6 +119,13 @@
                          :link="route('projects.index')" />
         @endif
 
+        {{-- Tickets : demandes des clients recues du Portail Clients.
+             Distinct des Taches (cahier des charges, 4.1). --}}
+        @if (Route::has('tickets.index') && in_array('tickets', user_modules()) && $sidebarUserPermissions['view_tickets'] != 5 && $sidebarUserPermissions['view_tickets'] != 'none')
+            <x-menu-item dck="mail" icon="ticket" :text="__('tickets.menu')"
+                         :link="route('tickets.index')" />
+        @endif
+
         @if (in_array('employees', user_modules()) && $sidebarUserPermissions['view_employees'] != 5 && $sidebarUserPermissions['view_employees'] != 'none')
             <x-menu-item dck="users" icon="people" :text="__('app.menu.employees')"
                          :link="route('employees.index')" />

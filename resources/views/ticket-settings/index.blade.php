@@ -1,494 +1,136 @@
 @extends('layouts.app')
 
-@php
-    $manageGroupPermission = user()->permission('manage_ticket_groups');
-@endphp
 @section('content')
 
     <!-- SETTINGS START -->
-    <div class="w-100 d-flex ">
+    <div class="w-100 d-flex">
 
         <x-setting-sidebar :activeMenu="$activeSettingMenu" />
 
         <x-setting-card>
             <x-slot name="header">
                 <div class="s-b-n-header" id="tabs">
-                    <nav class="tabs px-6 border-bottom-grey">
-                        <div class="nav" id="nav-tab" role="tablist">
-
-                            <a class="nav-item nav-link f-15 active agent" href="{{ route('ticket-settings.index') }}"
-                                role="tab" aria-controls="nav-ticketAgents"
-                                aria-selected="true">@lang('app.menu.ticketAgents')
-                            </a>
-
-                            @if($manageGroupPermission == 'all')
-                                <a class="nav-item nav-link f-15 group-manage"
-                                    href="{{ route('ticket-settings.index') }}?tab=group-manage" role="tab"
-                                    aria-controls="nav-groupManage" aria-selected="true">@lang('app.menu.groupManage')
-                                </a>
-                            @endif
-
-                            <a class="nav-item nav-link f-15 type" href="{{ route('ticket-settings.index') }}?tab=type"
-                                role="tab" aria-controls="nav-ticketTypes"
-                                aria-selected="true">@lang('app.menu.ticketTypes')
-                            </a>
-
-                            <a class="nav-item nav-link f-15 channel"
-                                href="{{ route('ticket-settings.index') }}?tab=channel" role="tab"
-                                aria-controls="nav-ticketChannel" aria-selected="true">@lang('app.menu.ticketChannel')
-                            </a>
-
-                            <a class="nav-item nav-link f-15 reply-template"
-                                href="{{ route('ticket-settings.index') }}?tab=reply-template" role="tab"
-                                aria-controls="nav-replyTemplates" aria-selected="true">@lang('app.menu.replyTemplates')
-                            </a>
-
-                            <a class="nav-item nav-link f-15 method"
-                                href="{{ route('ticket-settings.index') }}?tab=round-robin" role="tab"
-                                aria-controls="nav-leadAgent" aria-selected="true">@lang('modules.deal.dealMethod')
-                            </a>
-
-                            <a class="nav-item nav-link f-15 ticket-agent-setting"
-                                href="{{ route('ticket-settings.index') }}?tab=ticket-agent-setting" role="tab"
-                                aria-controls="nav-ticketSetting" aria-selected="true">@lang('modules.deal.ticketVisibilitySetting')
-                            </a>
-{{--
-                            <a class="nav-item nav-link f-15 email-sync"
-                                href="{{ route('ticket-settings.index') }}?tab=email-sync" role="tab"
-                                aria-controls="nav-emailSync" aria-selected="true">@lang('app.menu.emailSync')
-                            </a> --}}
-
-                        </div>
-                    </nav>
+                    <h2 class="mb-0 p-20 f-21 font-weight-normal border-bottom-grey">@lang($pageTitle)</h2>
                 </div>
             </x-slot>
 
-            <x-slot name="buttons">
-                <div class="row">
+            <div class="col-lg-12 col-md-12 w-100 p-4">
 
-                    <div class="col-md-12 mb-2">
-                        <x-forms.button-primary icon="plus" id="addTicketType" class="type-btn mb-2 d-none actionBtn">
-                            @lang('app.addNewTicketType')
-                        </x-forms.button-primary>
+                {{-- Orientation automatique des services vers les departements --}}
+                <h4 class="f-16 font-weight-semibold mb-1">@lang('tickets.settingsPage.routingTitle')</h4>
+                <p class="f-13 text-dark-grey mb-3">@lang('tickets.settingsPage.routingHelp')</p>
 
-                        <x-forms.button-primary icon="plus" id="addAgent" class="agent-btn mb-2 d-none actionBtn">
-                            @lang('app.addNewAgents')
-                        </x-forms.button-primary>
+                <div class="table-responsive mb-4">
+                    <table class="table table-bordered f-13 mb-0" id="ticket-services">
+                        <thead class="bg-additional-grey">
+                            <tr>
+                                <th>@lang('tickets.settingsPage.code')</th>
+                                <th>@lang('tickets.settingsPage.label')</th>
+                                <th>@lang('tickets.department')</th>
+                                <th class="text-center" style="width:90px">@lang('tickets.settingsPage.position')</th>
+                                <th class="text-center" style="width:70px">@lang('tickets.settingsPage.active')</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($services as $service)
+                                <tr>
+                                    <td><code>{{ $service->code }}</code></td>
+                                    <td>
+                                        <input type="text" class="form-control f-13" maxlength="150"
+                                               name="services[{{ $service->id }}][label]" value="{{ $service->label }}"
+                                               aria-label="@lang('tickets.settingsPage.label') {{ $service->code }}">
+                                    </td>
+                                    <td>
+                                        <select class="form-control select-picker" data-live-search="true" data-size="8" data-container="body"
+                                                name="services[{{ $service->id }}][department_id]"
+                                                aria-label="@lang('tickets.department') {{ $service->code }}">
+                                            <option value="">@lang('tickets.settingsPage.noRouting')</option>
+                                            @foreach ($departments as $department)
+                                                <option value="{{ $department->id }}" @selected((int) $service->department_id === (int) $department->id)>
+                                                    {{ $department->team_name }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control f-13 text-center" min="0" max="1000"
+                                               name="services[{{ $service->id }}][position]" value="{{ $service->position }}"
+                                               aria-label="@lang('tickets.settingsPage.position') {{ $service->code }}">
+                                    </td>
+                                    <td class="text-center align-middle">
+                                        <input type="hidden" name="services[{{ $service->id }}][is_active]" value="0">
+                                        <input type="checkbox" name="services[{{ $service->id }}][is_active]" value="1"
+                                               @checked($service->is_active)
+                                               aria-label="@lang('tickets.settingsPage.active') {{ $service->code }}">
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
 
-                        <x-forms.button-primary icon="plus" id="addChannel" class="channel-btn mb-2 d-none actionBtn">
-                            @lang('app.addNewTicketChannel')
-                        </x-forms.button-primary>
+                {{-- Acces API du Portail Clients (lecture seule) --}}
+                <h4 class="f-16 font-weight-semibold mb-1">@lang('tickets.settingsPage.apiTitle')</h4>
+                <p class="f-13 text-dark-grey mb-3">@lang('tickets.settingsPage.apiHelp')</p>
 
-                        <x-forms.button-primary icon="plus" id="addReplyTemplate"
-                            class="reply-template-btn mb-2 d-none actionBtn">
-                            @lang('modules.projectTemplate.addNewTemplate')
-                        </x-forms.button-primary>
+                <div class="table-responsive">
+                    <table class="table table-bordered f-13 mb-0">
+                        <thead class="bg-additional-grey">
+                            <tr>
+                                <th>@lang('tickets.settingsPage.apiName')</th>
+                                <th>@lang('tickets.settingsPage.apiPrefix')</th>
+                                <th>@lang('tickets.settingsPage.apiLastUsed')</th>
+                                <th>@lang('tickets.settingsPage.apiState')</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($apiClients as $apiClient)
+                                <tr>
+                                    <td>{{ $apiClient->name }}</td>
+                                    <td><code>{{ $apiClient->key_prefix }}…</code></td>
+                                    <td>{{ $apiClient->last_used_at?->timezone(company()->timezone)->translatedFormat(company()->date_format . ' H:i') ?? '--' }}</td>
+                                    <td>
+                                        @if ($apiClient->isRevoked())
+                                            <span class="badge badge-secondary">@lang('tickets.settingsPage.apiRevoked')</span>
+                                        @else
+                                            <span class="badge badge-success">@lang('tickets.settingsPage.apiActive')</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="4" class="text-dark-grey">@lang('tickets.settingsPage.apiNone')</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
 
-                        <x-forms.button-primary icon="plus" id="addGroup"
-                            class="group-manage-btn mb-2 d-none actionBtn">
-                            @lang('app.addNewGroup')
-                        </x-forms.button-primary>
-                    </div>
-
+            <x-slot name="action">
+                <div class="w-100 border-top-grey">
+                    <x-setting-form-actions>
+                        <x-forms.button-primary id="save-form" class="mr-3" icon="check">@lang('app.save')</x-forms.button-primary>
+                    </x-setting-form-actions>
                 </div>
             </x-slot>
-
-            {{-- include tabs here --}}
-            @include($view)
 
         </x-setting-card>
 
     </div>
     <!-- SETTINGS END -->
-
 @endsection
 
 @push('scripts')
     <script>
-        /* manage menu active class */
-        $('.nav-item').removeClass('active');
-        const activeTab = "{{ $activeTab }}";
-        $('.' + activeTab).addClass('active');
-
-        showBtn(activeTab);
-
-        function showBtn(activeTab) {
-            $('.actionBtn').addClass('d-none');
-            $('.' + activeTab + '-btn').removeClass('d-none');
-        }
-
-        $(document).on('show.bs.dropdown', '.table-responsive', function() {
-            $('.table-responsive').css( "overflow", "inherit" );
-        });
-
-       $("body").on("click", "#editSettings .nav a", function(event) {
-            event.preventDefault();
-
-            $('.nav-item').removeClass('active');
-            $(this).addClass('active');
-
-            const requestUrl = this.href;
-
+        $('#save-form').click(function () {
             $.easyAjax({
-                url: requestUrl,
-                blockUI: true,
-                container: "#nav-tabContent",
-                historyPush: true,
-                success: function(response) {
-                    if (response.status == "success") {
-                        showBtn(response.activeTab);
-
-                        $('#nav-tabContent').html(response.html);
-                        init('#nav-tabContent');
-                    }
-                }
-            });
-        });
-
-        /* delete agent */
-        $('body').on('click', '.delete-agents', function() {
-            var id = $(this).data('agent-id');
-            Swal.fire({
-                title: "@lang('messages.sweetAlertTitle')",
-                text: "@lang('messages.removeAgentText')",
-                icon: 'warning',
-                showCancelButton: true,
-                focusConfirm: false,
-                confirmButtonText: "@lang('messages.confirmDelete')",
-                cancelButtonText: "@lang('app.cancel')",
-                customClass: {
-                    confirmButton: 'btn btn-primary mr-3',
-                    cancelButton: 'btn btn-secondary'
-                },
-                showClass: {
-                    popup: 'swal2-noanimation',
-                    backdrop: 'swal2-noanimation'
-                },
-                buttonsStyling: false
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    var url = "{{ route('ticket-agents.destroy', ':id') }}";
-                    url = url.replace(':id', id);
-
-                    var token = "{{ csrf_token() }}";
-
-                    $.easyAjax({
-                        type: 'POST',
-                        url: url,
-                        blockUI: true,
-                        data: {
-                            '_token': token,
-                            '_method': 'DELETE'
-                        },
-                        success: function(response) {
-                            if (response.status == "success") {
-                                $('.row' + id).fadeOut(100);
-                            }
-                        }
-                    });
-                }
-            });
-        });
-
-        /* change agent status */
-        $('body').on('change', '.change-agent-status', function() {
-
-            var agentId = $(this).data('agent-id');
-            var status = $(this).val();
-
-            var token = '{{ csrf_token() }}';
-            var url = "{{ route('ticket-agents.update', ':id') }}";
-            url = url.replace(':id', agentId);
-
-            if (typeof agentId !== 'undefined') {
-                $.easyAjax({
-                    type: 'PUT',
-                    url: url,
-                    blockUI: true,
-                    data: {
-                        '_token': token,
-                        'status': status
-                    }
-                });
-            }
-        });
-
-
-        $('body').on('click', '.delete-type', function() {
-            var id = $(this).data('type-id');
-            Swal.fire({
-                title: "@lang('messages.sweetAlertTitle')",
-                text: "@lang('messages.removeTicketText')",
-                icon: 'warning',
-                showCancelButton: true,
-                focusConfirm: false,
-                confirmButtonText: "@lang('messages.confirmDelete')",
-                cancelButtonText: "@lang('app.cancel')",
-                customClass: {
-                    confirmButton: 'btn btn-primary mr-3',
-                    cancelButton: 'btn btn-secondary'
-                },
-                showClass: {
-                    popup: 'swal2-noanimation',
-                    backdrop: 'swal2-noanimation'
-                },
-                buttonsStyling: false
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    var url = "{{ route('ticketTypes.destroy', ':id') }}";
-                    url = url.replace(':id', id);
-
-                    var token = "{{ csrf_token() }}";
-
-                    $.easyAjax({
-                        type: 'POST',
-                        url: url,
-                        blockUI: true,
-                        data: {
-                            '_token': token,
-                            '_method': 'DELETE'
-                        },
-                        success: function(response) {
-                            if (response.status == "success") {
-                                $('.row' + id).fadeOut(100);
-                            }
-                        }
-                    });
-                }
-            });
-        });
-
-        $('body').on('click', '.edit-type', function() {
-            var typeId = $(this).data('type-id');
-            var url = "{{ route('ticketTypes.edit', ':id') }}";
-            url = url.replace(':id', typeId);
-
-            $(MODAL_LG + ' ' + MODAL_HEADING).html('...');
-            $.ajaxModal(MODAL_LG, url);
-        });
-
-        $('body').on('click', '.delete-channel', function() {
-            var id = $(this).data('channel-id');
-            Swal.fire({
-                title: "@lang('messages.sweetAlertTitle')",
-                text: "@lang('messages.removeChannelText')",
-                icon: 'warning',
-                showCancelButton: true,
-                focusConfirm: false,
-                confirmButtonText: "@lang('messages.confirmDelete')",
-                cancelButtonText: "@lang('app.cancel')",
-                customClass: {
-                    confirmButton: 'btn btn-primary mr-3',
-                    cancelButton: 'btn btn-secondary'
-                },
-                showClass: {
-                    popup: 'swal2-noanimation',
-                    backdrop: 'swal2-noanimation'
-                },
-                buttonsStyling: false
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    var url = "{{ route('ticketChannels.destroy', ':id') }}";
-                    url = url.replace(':id', id);
-
-                    var token = "{{ csrf_token() }}";
-
-                    $.easyAjax({
-                        type: 'POST',
-                        url: url,
-                        blockUI: true,
-                        data: {
-                            '_token': token,
-                            '_method': 'DELETE'
-                        },
-                        success: function(response) {
-                            if (response.status == "success") {
-                                $('.row' + id).fadeOut(100);
-                            }
-                        }
-                    });
-                }
-            });
-        });
-
-        $('body').on('click', '.edit-channel', function() {
-            var typeId = $(this).data('channel-id');
-            var url = "{{ route('ticketChannels.edit', ':id') }}";
-            url = url.replace(':id', typeId);
-
-            $(MODAL_LG + ' ' + MODAL_HEADING).html('...');
-            $.ajaxModal(MODAL_LG, url);
-        });
-
-        /* open edit reply template modal */
-        $('body').on('click', '.edit-template', function() {
-            var templateId = $(this).data('template-id');
-            var url = "{{ route('replyTemplates.edit', ':id') }}";
-            url = url.replace(':id', templateId);
-
-            $(MODAL_LG + ' ' + MODAL_HEADING).html('...');
-            $.ajaxModal(MODAL_LG, url);
-        });
-
-        /* delete template */
-        $('body').on('click', '.delete-template', function() {
-            var id = $(this).data('template-id');
-            Swal.fire({
-                title: "@lang('messages.sweetAlertTitle')",
-                text: "@lang('messages.removeTemplateText')",
-                icon: 'warning',
-                showCancelButton: true,
-                focusConfirm: false,
-                confirmButtonText: "@lang('messages.confirmDelete')",
-                cancelButtonText: "@lang('app.cancel')",
-                customClass: {
-                    confirmButton: 'btn btn-primary mr-3',
-                    cancelButton: 'btn btn-secondary'
-                },
-                showClass: {
-                    popup: 'swal2-noanimation',
-                    backdrop: 'swal2-noanimation'
-                },
-                buttonsStyling: false
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    var url = "{{ route('replyTemplates.destroy', ':id') }}";
-                    url = url.replace(':id', id);
-
-                    var token = "{{ csrf_token() }}";
-
-                    $.easyAjax({
-                        type: 'POST',
-                        url: url,
-                        blockUI: true,
-                        data: {
-                            '_token': token,
-                            '_method': 'DELETE'
-                        },
-                        success: function(response) {
-                            if (response.status == "success") {
-                                $('.row' + id).fadeOut(100);
-                            }
-                        }
-                    });
-                }
-            });
-        });
-
-        /* open add agent modal */
-        $('body').on('click', '#addAgent', function() {
-            var url = "{{ route('ticket-agents.create') }}";
-            $(MODAL_LG + ' ' + MODAL_HEADING).html('...');
-            $.ajaxModal(MODAL_LG, url);
-        });
-
-        /* open add agent modal */
-        $('body').on('click', '#addChannel', function() {
-            var url = "{{ route('ticketChannels.create') }}";
-            $(MODAL_LG + ' ' + MODAL_HEADING).html('...');
-            $.ajaxModal(MODAL_LG, url);
-        });
-
-        /* open creat reply template modal */
-        $('body').on('click', '#addReplyTemplate', function() {
-            var url = "{{ route('replyTemplates.create') }}";
-            $(MODAL_LG + ' ' + MODAL_HEADING).html('...');
-            $.ajaxModal(MODAL_LG, url);
-        });
-
-        /* open add agent modal */
-        $('body').on('click', '#addTicketType', function() {
-            var url = "{{ route('ticketTypes.create') }}";
-            $(MODAL_LG + ' ' + MODAL_HEADING).html('...');
-            $.ajaxModal(MODAL_LG, url);
-        });
-
-        /* open add group modal */
-        $('body').on('click', '#addGroup', function() {
-            var url = "{{ route('ticket-groups.create') }}";
-            $(MODAL_LG + ' ' + MODAL_HEADING).html('...');
-            $.ajaxModal(MODAL_LG, url);
-        });
-
-        /* change agent group */
-        $(".change-agent-group").selectpicker({
-            multipleSeparator: ", ",
-            selectedTextFormat: "count > 6",
-            countSelectedText: function(selected, total) {
-                return selected + " {{ __('app.groupSelected') }} ";
-            }
-        });
-        $('.change-agent-group').change(function() {
-
-            var agentId = $(this).data('agent-id');
-            var groupId = $(this).val();
-            var token = '{{ csrf_token() }}';
-            var url = "{{ route('ticket_agents.update_group', ':id') }}";
-            url = url.replace(':id', agentId);
-
-            $.easyAjax({
+                url: "{{ route('ticket-settings.services') }}",
+                container: '#editSettings',
                 type: 'POST',
-                url: url,
+                data: $('#editSettings').serialize(),
+                disableButton: true,
                 blockUI: true,
-                data: {
-                    '_token': token,
-                    'groupId': groupId
-                }
+                buttonSelector: '#save-form'
             });
         });
-
-        $('body').on('click', '.delete-group', function() {
-            var id = $(this).data('group-id');
-            Swal.fire({
-                title: "@lang('messages.sweetAlertTitle')",
-                text: "@lang('messages.removeGroupText')",
-                icon: 'warning',
-                showCancelButton: true,
-                focusConfirm: false,
-                confirmButtonText: "@lang('messages.confirmDelete')",
-                cancelButtonText: "@lang('app.cancel')",
-                customClass: {
-                    confirmButton: 'btn btn-primary mr-3',
-                    cancelButton: 'btn btn-secondary'
-                },
-                showClass: {
-                    popup: 'swal2-noanimation',
-                    backdrop: 'swal2-noanimation'
-                },
-                buttonsStyling: false
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    var url = "{{ route('ticket-groups.destroy', ':id') }}";
-                    url = url.replace(':id', id);
-
-                    var token = "{{ csrf_token() }}";
-
-                    $.easyAjax({
-                        type: 'POST',
-                        url: url,
-                        blockUI: true,
-                        data: {
-                            '_token': token,
-                            '_method': 'DELETE'
-                        },
-                        success: function(response) {
-                            if (response.status == "success") {
-                                $('.row' + id).fadeOut(100);
-                            }
-                        }
-                    });
-                }
-            });
-        });
-
-        $('body').on('click', '.edit-group', function() {
-            var groupId = $(this).data('group-id');
-            var url = "{{ route('ticket-groups.edit', ':id') }}";
-            url = url.replace(':id', groupId);
-
-            $(MODAL_LG + ' ' + MODAL_HEADING).html('...');
-            $.ajaxModal(MODAL_LG, url);
-        });
-
     </script>
 @endpush

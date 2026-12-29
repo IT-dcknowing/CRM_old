@@ -27,6 +27,17 @@ enum TicketPriority: string
     }
 
     /** @return string[] */
+    /** Ton du badge dans le front « dck » ; null = neutre. */
+    public function tone(): ?string
+    {
+        return match ($this) {
+            self::Low => 'wait',
+            self::Medium => null,
+            self::High => 'warn',
+            self::Urgent => 'err',
+        };
+    }
+
     public static function values(): array
     {
         return array_map(fn (self $priority) => $priority->value, self::cases());
