@@ -3,7 +3,7 @@
 namespace App\Http;
 
 use App\Http\Middleware\TrimStrings;
-use Froiden\Envato\Middleware\XSS;
+use App\Http\Middleware\XSS;
 use Illuminate\Foundation\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
 use Illuminate\Foundation\Http\Middleware\ValidatePostSize;
@@ -48,6 +48,14 @@ class Kernel extends HttpKernel
             \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
             \Illuminate\Routing\Middleware\ThrottleRequests::class.':api',
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
+        ],
+
+        // API du Portail Clients : sans session ni cookie, authentifiee par cle d'API.
+        'portal' => [
+            \App\Http\Middleware\Portal\AssignPortalRequestId::class,
+            \App\Http\Middleware\Portal\LogPortalRequest::class,
+            \App\Http\Middleware\Portal\AuthenticatePortalClient::class,
+            \App\Http\Middleware\Portal\EnsurePortalJson::class,
         ],
     ];
 

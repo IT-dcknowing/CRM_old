@@ -37,6 +37,13 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot()
     {
+        // Enregistre ici (et non dans register) : le fournisseur de froiden/laravel-rest-api,
+        // charge apres celui-ci, impose sinon son propre gestionnaire d'exceptions.
+        $this->app->singleton(
+            \Illuminate\Contracts\Debug\ExceptionHandler::class,
+            \App\Exceptions\PortalAwareExceptionHandler::class
+        );
+
         Paginator::useBootstrapFour();
         Cashier::useCustomerModel(Company::class);
 

@@ -46,6 +46,7 @@ paths:
           description: Cle valide, API disponible
           headers:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            X-Client-Request-Id: { $ref: '#/components/headers/X-Client-Request-Id' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PingResponse' }
@@ -122,6 +123,7 @@ paths:
           description: Demande recue, ticket cree
           headers:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            X-Client-Request-Id: { $ref: '#/components/headers/X-Client-Request-Id' }
             Location:
               description: URL de consultation du statut de la demande
               schema: { type: string }
@@ -144,6 +146,7 @@ paths:
           description: Demande deja recue (renvoi idempotent). Aucun nouveau ticket cree.
           headers:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            X-Client-Request-Id: { $ref: '#/components/headers/X-Client-Request-Id' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TicketResponse' }
@@ -189,6 +192,7 @@ paths:
           description: Demande trouvee
           headers:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            X-Client-Request-Id: { $ref: '#/components/headers/X-Client-Request-Id' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TicketResponse' }
@@ -223,6 +227,7 @@ paths:
           description: Referentiels
           headers:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            X-Client-Request-Id: { $ref: '#/components/headers/X-Client-Request-Id' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ReferentielsResponse' }
@@ -272,20 +277,26 @@ components:
       scheme: bearer
       description: |
         Cle API fournie par l'equipe TaskFlow, transmise dans l'en-tete
-        `Authorization: Bearer <cle>`. A conserver cote serveur (variable d'environnement),
+        `Authorization: Bearer <cle>`. Format : `tfp_` + 8 caracteres [a-z0-9] + `_` +
+        40 caracteres [A-Za-z0-9]. A conserver cote serveur (variable d'environnement),
         jamais dans le code source ni dans le navigateur.
 
   headers:
     X-Request-Id:
       description: Identifiant unique de l'appel cote TaskFlow (a communiquer en cas d'incident).
       schema: { type: string, format: uuid }
+    X-Client-Request-Id:
+      description: Copie de l'en-tete X-Request-Id envoye par le portail, s'il etait valide.
+      schema: { type: string, maxLength: 100 }
 
   parameters:
     ClientRequestId:
       name: X-Request-Id
       in: header
       required: false
-      description: Identifiant de correlation optionnel genere par le portail. S'il est fourni, il est repris dans la reponse.
+      description: |
+        Identifiant de correlation optionnel genere par le portail (1 a 100 caracteres imprimables).
+        S'il est fourni, il est renvoye tel quel dans l'en-tete de reponse `X-Client-Request-Id`.
       schema: { type: string, maxLength: 100 }
 
   schemas:
@@ -293,7 +304,7 @@ components:
       type: string
       minLength: 1
       maxLength: 100
-      pattern: '^[A-Za-z0-9._:-]+$'
+      pattern: '^[A-Za-z0-9_.:-]+$'
       description: Identifiant unique et stable de la demande cote portail.
 
     TicketStatus:

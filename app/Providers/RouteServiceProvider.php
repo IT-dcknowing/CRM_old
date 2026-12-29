@@ -33,6 +33,7 @@ class RouteServiceProvider extends ServiceProvider
 
             $this->mapPublicRoutes();
             $this->mapSettingRoutes();
+            $this->mapPortalApiRoutes();
             $this->mapApiRoutes();
             $this->mapWebRoutes();
 
@@ -78,6 +79,18 @@ class RouteServiceProvider extends ServiceProvider
             ->middleware('api')
             ->namespace($this->namespace)
             ->group(base_path('routes/api.php'));
+    }
+
+    /**
+     * API du Portail Clients (module Tickets), versionnee et sans etat.
+     * Volontairement hors du groupe "api" : ni Sanctum ni session.
+     */
+    protected function mapPortalApiRoutes()
+    {
+        Route::prefix('api/v1/portal')
+            ->middleware('portal')
+            ->name('portal.')
+            ->group(base_path('routes/api-portal.php'));
     }
 
     /**

@@ -54,6 +54,7 @@ Vous n'avez **rien à installer** et aucune bibliothèque spécifique n'est requ
 
 - La clé vous est transmise par l'équipe TaskFlow **par un canal sécurisé** (jamais par e-mail en clair avec l'URL).
 - Elle est différente en recette et en production.
+- Elle a la forme `tfp_` + 8 caractères + `_` + 40 caractères (ex. `tfp_ab12cd34_…`). Le début (`tfp_ab12cd34`) n'est pas secret : c'est ce que vous pouvez citer pour désigner la clé auprès de l'équipe TaskFlow.
 - Conservez-la **côté serveur uniquement** (fichier `.env`, coffre de secrets…). Ne l'incluez jamais dans le code source versionné, dans du JavaScript exécuté par le navigateur, ni dans les journaux.
 - Elle peut être révoquée et remplacée à tout moment. En cas de doute sur une fuite, prévenez l'équipe TaskFlow : une nouvelle clé est émise et l'ancienne désactivée.
 
@@ -66,9 +67,9 @@ Vous n'avez **rien à installer** et aucune bibliothèque spécifique n'est requ
 | `Authorization` | oui | `Bearer <clé API>` |
 | `Content-Type` | oui (POST) | `application/json` |
 | `Accept` | conseillé | `application/json` |
-| `X-Request-Id` | non | identifiant de corrélation de votre choix, repris dans la réponse |
+| `X-Request-Id` | non | identifiant de corrélation de votre choix (1 à 100 caractères imprimables), renvoyé dans l'en-tête de réponse `X-Client-Request-Id` |
 
-Chaque réponse de TaskFlow contient un en-tête `X-Request-Id` et un champ `request_id`. **Journalisez-le** : c'est ce qui nous permet de retrouver un appel précis en cas d'incident.
+Chaque réponse de TaskFlow contient un en-tête `X-Request-Id` et un champ `request_id` : c'est l'identifiant attribué à l'appel **par TaskFlow**. **Journalisez-le** : c'est ce qui nous permet de retrouver un appel précis en cas d'incident.
 
 ---
 
@@ -515,3 +516,4 @@ async function envoyerDemandeTaskFlow(demande) {
 | Version | Date | Modifications |
 |---|---|---|
 | 1.0-draft | 29/12/2026 | Première version du contrat d'interface |
+| 1.0-draft | 29/12/2026 | Format de la clé précisé ; votre `X-Request-Id` est renvoyé dans `X-Client-Request-Id` ; `external_id` accepte le tiret bas (`_`) |
