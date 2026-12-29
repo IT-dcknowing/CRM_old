@@ -92,8 +92,15 @@ class Ticket extends BaseModel
 
     const CUSTOM_FIELD_MODEL = 'App\Models\Ticket';
 
+    const SOURCE_PORTAL = 'portal';
+    const SOURCE_INTERNAL = 'internal';
+
     protected $casts = [
         'deleted_at' => 'datetime',
+        'due_date' => 'date',
+        'taken_at' => 'datetime',
+        'resolved_at' => 'datetime',
+        'metadata' => 'array',
     ];
 
     protected $appends = ['created_on'];
@@ -101,6 +108,30 @@ class Ticket extends BaseModel
     public function group()
     {
         return $this->belongsTo(TicketGroup::class, 'group_id');
+    }
+
+    /** Departement charge du ticket ; null = « a orienter ». */
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Team::class, 'department_id');
+    }
+
+    /** Service demande sur le portail. */
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(TicketService::class, 'service_id');
+    }
+
+    /** Application (le Portail Clients) qui a transmis la demande. */
+    public function apiClient(): BelongsTo
+    {
+        return $this->belongsTo(ApiClient::class, 'api_client_id');
+    }
+
+    /** E-mails envoyes au client a propos de ce ticket. */
+    public function clientNotifications(): HasMany
+    {
+        return $this->hasMany(TicketNotification::class, 'ticket_id');
     }
 
     public function requester(): BelongsTo

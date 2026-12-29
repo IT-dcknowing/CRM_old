@@ -1,0 +1,585 @@
+openapi: 3.0.3
+info:
+  title: TaskFlow - API Portail Clients (module Tickets)
+  version: 1.0.0-draft
+  description: |
+    API permettant au Portail Clients DC-KNOWING de transmettre a TaskFlow les demandes
+    soumises par les clients et prospects. Chaque demande valide devient un ticket.
+
+    **Statut : projet de contrat (draft).** Les URL, champs et codes de reponse decrits ici
+    constituent l'engagement d'interface. L'implementation cote TaskFlow est en cours.
+
+    Regles generales :
+    - Appels **serveur a serveur uniquement** (jamais depuis le navigateur du visiteur :
+      la cle API serait exposee).
+    - HTTPS obligatoire, corps en JSON UTF-8.
+    - Toutes les dates sont au format ISO 8601 avec fuseau (ex. `2026-12-29T10:15:00+00:00`).
+    - Chaque reponse contient un `request_id`, a communiquer en cas d'incident.
+  contact:
+    name: Equipe TaskFlow (DC-KNOWING)
+
+servers:
+  - url: https://tacheflux.dc-knowing.com/api/v1/portal
+    description: Production
+  - url: '{recette}/api/v1/portal'
+    description: Environnement de recette (URL communiquee separement)
+    variables:
+      recette:
+        default: https://recette.example.invalid
+
+security:
+  - PortalApiKey: []
+
+tags:
+  - name: Supervision
+  - name: Tickets
+  - name: Referentiels
+
+paths:
+  /ping:
+    get:
+      tags: [Supervision]
+      summary: Verifier la connexion et la validite de la cle API
+      operationId: ping
+      responses:
+        '200':
+          description: Cle valide, API disponible
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PingResponse' }
+              example:
+                success: true
+                data:
+                  api_version: '1.0'
+                  client: portail-clients
+                  server_time: '2026-12-29T13:48:16+00:00'
+                request_id: 9f1c2b7e-4d1a-4b8e-9a51-2f0c6d3e7a10
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /tickets:
+    post:
+      tags: [Tickets]
+      summary: Transmettre une demande (cree un ticket)
+      operationId: createTicket
+      description: |
+        Cree un ticket a partir d'une demande du portail.
+
+        **Idempotence** : `external_id` identifie la demande de maniere unique cote portail.
+        - Premier envoi -> `201 Created`.
+        - Renvoi du meme `external_id` avec les memes `client.email`, `subject` et `description`
+          -> `200 OK`, `duplicate: true`, meme ticket renvoye, aucun nouveau ticket ni e-mail.
+        - Meme `external_id` mais `client.email`, `subject` ou `description` differents
+          -> `409 Conflict`.
+
+        Le portail peut donc renvoyer une demande sans risque apres un timeout ou une erreur 5xx.
+      parameters:
+        - $ref: '#/components/parameters/ClientRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTicketRequest' }
+            examples:
+              complet:
+                summary: Demande complete avec piece jointe
+                value:
+                  external_id: PORTAIL-2026-000123
+                  submitted_at: '2026-12-29T10:15:00+00:00'
+                  client:
+                    name: Awa Kone
+                    email: awa.kone@exemple.ci
+                    phone: '+225 07 00 00 00 00'
+                    company: Societe Exemple SARL
+                    external_client_id: CLI-4589
+                  service: abonnement_application
+                  request_type: devis
+                  subject: Demande de devis pour la mise en place de TaskFlow
+                  description: |
+                    Bonjour, nous souhaitons un devis pour 25 utilisateurs avec le module Contrats.
+                  attachments:
+                    - filename: cahier-des-charges.pdf
+                      mime_type: application/pdf
+                      content_base64: JVBERi0xLjQKJcfsj6IKNSAwIG9iago8PC9MZW5ndGggNiAwIFI+PgpzdHJlYW0K
+                  metadata:
+                    page_origine: /solutions/taskflow
+                    langue: fr
+              minimal:
+                summary: Champs obligatoires uniquement
+                value:
+                  external_id: PORTAIL-2026-000124
+                  submitted_at: '2026-12-29T10:20:00+00:00'
+                  client:
+                    name: Jean Yao
+                    email: jean.yao@exemple.ci
+                  subject: Demande d'information
+                  description: Pouvez-vous me recontacter au sujet de vos formations ?
+      responses:
+        '201':
+          description: Demande recue, ticket cree
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+            Location:
+              description: URL de consultation du statut de la demande
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketResponse' }
+              example:
+                success: true
+                duplicate: false
+                data:
+                  reference: TCK-2026-0001
+                  external_id: PORTAIL-2026-000123
+                  status: open
+                  status_label: Ouvert
+                  received_at: '2026-12-29T10:15:02+00:00'
+                  updated_at: '2026-12-29T10:15:02+00:00'
+                  attachments_received: 1
+                request_id: 3b6f8a2e-1c4d-4e7a-8f90-6a1b2c3d4e5f
+        '200':
+          description: Demande deja recue (renvoi idempotent). Aucun nouveau ticket cree.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketResponse' }
+              example:
+                success: true
+                duplicate: true
+                data:
+                  reference: TCK-2026-0001
+                  external_id: PORTAIL-2026-000123
+                  status: in_progress
+                  status_label: En cours
+                  received_at: '2026-12-29T10:15:02+00:00'
+                  updated_at: '2026-12-29T14:02:40+00:00'
+                  attachments_received: 1
+                request_id: 7c2d9e10-5b3a-4f6c-9d8e-1a2b3c4d5e6f
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/IdempotencyConflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /tickets/{external_id}:
+    get:
+      tags: [Tickets]
+      summary: Consulter la reception et le statut d'une demande
+      operationId: getTicket
+      description: |
+        Retrouve un ticket a partir de l'identifiant de la demande cote portail.
+        Utile pour verifier qu'une demande a bien ete recue (par exemple apres un timeout)
+        et pour afficher son statut. Seules les demandes transmises avec la meme cle API
+        sont consultables.
+      parameters:
+        - name: external_id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ExternalId' }
+      responses:
+        '200':
+          description: Demande trouvee
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketResponse' }
+              example:
+                success: true
+                data:
+                  reference: TCK-2026-0001
+                  external_id: PORTAIL-2026-000123
+                  status: pending
+                  status_label: En attente du client
+                  received_at: '2026-12-29T10:15:02+00:00'
+                  updated_at: '2026-12-30T09:12:00+00:00'
+                  attachments_received: 1
+                request_id: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /referentiels:
+    get:
+      tags: [Referentiels]
+      summary: Listes de valeurs et limites acceptees par TaskFlow
+      operationId: getReferentiels
+      description: |
+        Renvoie les codes des services et des natures de demande reconnus par TaskFlow,
+        ainsi que les limites appliquees aux pieces jointes. Le portail peut s'en servir pour
+        alimenter son formulaire. Un code inconnu reste accepte par `POST /tickets` : le ticket
+        est alors place dans la file "a orienter".
+      responses:
+        '200':
+          description: Referentiels
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReferentielsResponse' }
+              example:
+                success: true
+                data:
+                  services:
+                    - { code: abonnement_application, label: 'Abonnement à une application' }
+                    - { code: demonstration_application, label: "Démonstration d'une application" }
+                    - { code: developpement_specifique, label: 'Développement / solution sur mesure' }
+                    - { code: expertise_comptable, label: 'Expertise comptable / adhésion au cabinet' }
+                    - { code: tenue_comptable, label: 'Tenue de comptabilité' }
+                    - { code: fiscalite, label: 'Déclarations et conseil fiscal' }
+                    - { code: formation, label: 'Inscription à une formation' }
+                    - { code: levee_de_fonds, label: 'Accompagnement en levée de fonds' }
+                    - { code: adhesion_cga, label: 'Adhésion CGA' }
+                    - { code: ressources_humaines, label: 'Recrutement et ressources humaines' }
+                    - { code: autre, label: 'Autre demande' }
+                  request_types:
+                    - { code: information, label: "Demande d'information" }
+                    - { code: devis, label: 'Demande de devis' }
+                    - { code: adhesion, label: "Demande d'adhésion" }
+                    - { code: abonnement, label: "Demande d'abonnement" }
+                    - { code: assistance_technique, label: 'Assistance technique' }
+                    - { code: developpement_specifique, label: 'Développement spécifique' }
+                    - { code: administratif, label: 'Demande administrative' }
+                    - { code: contractuel, label: 'Demande contractuelle' }
+                  limits:
+                    max_attachments: 5
+                    max_file_size_bytes: 4194304
+                    max_total_size_bytes: 10485760
+                    allowed_mime_types:
+                      - application/pdf
+                      - image/jpeg
+                      - image/png
+                      - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+                      - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+                request_id: 5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+components:
+  securitySchemes:
+    PortalApiKey:
+      type: http
+      scheme: bearer
+      description: |
+        Cle API fournie par l'equipe TaskFlow, transmise dans l'en-tete
+        `Authorization: Bearer <cle>`. A conserver cote serveur (variable d'environnement),
+        jamais dans le code source ni dans le navigateur.
+
+  headers:
+    X-Request-Id:
+      description: Identifiant unique de l'appel cote TaskFlow (a communiquer en cas d'incident).
+      schema: { type: string, format: uuid }
+
+  parameters:
+    ClientRequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      description: Identifiant de correlation optionnel genere par le portail. S'il est fourni, il est repris dans la reponse.
+      schema: { type: string, maxLength: 100 }
+
+  schemas:
+    ExternalId:
+      type: string
+      minLength: 1
+      maxLength: 100
+      pattern: '^[A-Za-z0-9._:-]+$'
+      description: Identifiant unique et stable de la demande cote portail.
+
+    TicketStatus:
+      type: string
+      enum: [open, todo, in_progress, pending, resolved, closed]
+      description: |
+        - `open` : Ouvert (demande recue)
+        - `todo` : A faire (enregistree, en attente de prise en charge)
+        - `in_progress` : En cours
+        - `pending` : En attente du client (complement d'information attendu)
+        - `resolved` : Termine (resultat disponible)
+        - `closed` : Ferme (dossier cloture)
+
+    CreateTicketRequest:
+      type: object
+      additionalProperties: false
+      required: [external_id, submitted_at, client, subject, description]
+      properties:
+        external_id: { $ref: '#/components/schemas/ExternalId' }
+        submitted_at:
+          type: string
+          format: date-time
+          description: Date et heure de soumission du formulaire sur le portail.
+        client:
+          type: object
+          additionalProperties: false
+          required: [name, email]
+          properties:
+            name: { type: string, minLength: 2, maxLength: 150, description: Nom et prenom }
+            email: { type: string, format: email, maxLength: 191 }
+            phone: { type: string, maxLength: 30, nullable: true }
+            company: { type: string, maxLength: 150, nullable: true }
+            external_client_id:
+              type: string
+              maxLength: 100
+              nullable: true
+              description: Identifiant du client cote portail, s'il en existe un.
+        service:
+          type: string
+          maxLength: 100
+          nullable: true
+          description: |
+            Code (de preference) ou libelle du service demande (voir GET /referentiels).
+            TaskFlow en deduit le departement charge de la demande. Un code absent ou inconnu
+            est accepte : la demande est alors orientee manuellement.
+        request_type:
+          type: string
+          maxLength: 100
+          nullable: true
+          description: Code (de preference) ou libelle de la nature de la demande.
+        subject: { type: string, minLength: 3, maxLength: 200 }
+        description: { type: string, minLength: 1, maxLength: 10000 }
+        attachments:
+          type: array
+          maxItems: 5
+          items: { $ref: '#/components/schemas/Attachment' }
+        metadata:
+          type: object
+          nullable: true
+          maxProperties: 20
+          additionalProperties:
+            type: string
+            maxLength: 500
+          description: Informations complementaires libres (cle/valeur texte), conservees avec le ticket.
+
+    Attachment:
+      type: object
+      additionalProperties: false
+      required: [filename, mime_type, content_base64]
+      properties:
+        filename: { type: string, maxLength: 150 }
+        mime_type:
+          type: string
+          enum:
+            - application/pdf
+            - image/jpeg
+            - image/png
+            - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+            - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+        content_base64:
+          type: string
+          format: byte
+          description: Contenu du fichier encode en base64 standard (sans prefixe "data:"). 4 Mo maximum une fois decode ; 10 Mo maximum pour l'ensemble des fichiers.
+
+    TicketData:
+      type: object
+      required: [reference, external_id, status, status_label, received_at, updated_at]
+      properties:
+        reference: { type: string, pattern: '^TCK-[0-9]{4}-[0-9]{4,}$', example: TCK-2026-0001 }
+        external_id: { $ref: '#/components/schemas/ExternalId' }
+        status: { $ref: '#/components/schemas/TicketStatus' }
+        status_label: { type: string, example: Ouvert }
+        received_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        attachments_received: { type: integer, minimum: 0 }
+
+    TicketResponse:
+      type: object
+      required: [success, data, request_id]
+      properties:
+        success: { type: boolean, enum: [true] }
+        duplicate:
+          type: boolean
+          description: Present sur POST /tickets. `true` si la demande avait deja ete recue.
+        data: { $ref: '#/components/schemas/TicketData' }
+        request_id: { type: string, format: uuid }
+
+    PingResponse:
+      type: object
+      required: [success, data, request_id]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data:
+          type: object
+          properties:
+            api_version: { type: string }
+            client: { type: string }
+            server_time: { type: string, format: date-time }
+        request_id: { type: string, format: uuid }
+
+    CodeLabel:
+      type: object
+      required: [code, label]
+      properties:
+        code: { type: string }
+        label: { type: string }
+
+    ReferentielsResponse:
+      type: object
+      required: [success, data, request_id]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data:
+          type: object
+          properties:
+            services:
+              type: array
+              items: { $ref: '#/components/schemas/CodeLabel' }
+            request_types:
+              type: array
+              items: { $ref: '#/components/schemas/CodeLabel' }
+            limits:
+              type: object
+              properties:
+                max_attachments: { type: integer }
+                max_file_size_bytes: { type: integer }
+                max_total_size_bytes: { type: integer }
+                allowed_mime_types:
+                  type: array
+                  items: { type: string }
+        request_id: { type: string, format: uuid }
+
+    Error:
+      type: object
+      required: [success, error, request_id]
+      properties:
+        success: { type: boolean, enum: [false] }
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - UNAUTHENTICATED
+                - FORBIDDEN
+                - NOT_FOUND
+                - IDEMPOTENCY_CONFLICT
+                - PAYLOAD_TOO_LARGE
+                - UNSUPPORTED_MEDIA_TYPE
+                - VALIDATION_ERROR
+                - RATE_LIMITED
+                - INTERNAL_ERROR
+                - SERVICE_UNAVAILABLE
+            message: { type: string }
+            details:
+              type: object
+              description: Pour VALIDATION_ERROR, liste des erreurs par champ (notation pointee).
+              additionalProperties:
+                type: array
+                items: { type: string }
+        request_id: { type: string, format: uuid }
+
+  responses:
+    Unauthenticated:
+      description: Cle API absente ou invalide. Ne pas renvoyer sans corriger la configuration.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            success: false
+            error: { code: UNAUTHENTICATED, message: 'Cle API absente ou invalide.' }
+            request_id: 1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d
+    Forbidden:
+      description: Cle revoquee ou adresse IP non autorisee.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            success: false
+            error: { code: FORBIDDEN, message: 'Acces refuse pour cette cle API.' }
+            request_id: 2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e
+    NotFound:
+      description: Aucune demande ne correspond a cet identifiant.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            success: false
+            error: { code: NOT_FOUND, message: 'Aucune demande ne correspond a cet identifiant.' }
+            request_id: 3c4d5e6f-7a8b-4c9d-8e0f-2a3b4c5d6e7f
+    IdempotencyConflict:
+      description: L'external_id a deja ete utilise pour une demande au contenu different. Ne pas renvoyer.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            success: false
+            error:
+              code: IDEMPOTENCY_CONFLICT
+              message: Cet external_id a deja ete utilise pour une autre demande.
+              details:
+                external_id: [Deja associe au ticket TCK-2026-0001 avec un contenu different.]
+            request_id: 4d5e6f7a-8b9c-4d0e-9f1a-3b4c5d6e7f8a
+    PayloadTooLarge:
+      description: Corps de requete ou pieces jointes trop volumineux.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            success: false
+            error: { code: PAYLOAD_TOO_LARGE, message: 'Le volume total des pieces jointes depasse 10 Mo.' }
+            request_id: 5e6f7a8b-9c0d-4e1f-8a2b-4c5d6e7f8a9b
+    UnsupportedMediaType:
+      description: Le corps n'est pas envoye en application/json.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            success: false
+            error: { code: UNSUPPORTED_MEDIA_TYPE, message: 'Le corps de la requete doit etre en application/json.' }
+            request_id: 6f7a8b9c-0d1e-4f2a-9b3c-5d6e7f8a9b0c
+    ValidationError:
+      description: Donnees invalides. Corriger les donnees avant tout renvoi.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            success: false
+            error:
+              code: VALIDATION_ERROR
+              message: Les donnees transmises sont invalides.
+              details:
+                client.email: [L'adresse e-mail n'est pas valide.]
+                attachments.0.mime_type: [Type de fichier non autorise.]
+            request_id: 7a8b9c0d-1e2f-4a3b-8c4d-6e7f8a9b0c1d
+    RateLimited:
+      description: Trop de requetes. Renvoyer apres le delai indique par Retry-After (secondes).
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            success: false
+            error: { code: RATE_LIMITED, message: 'Trop de requetes, reessayez plus tard.' }
+            request_id: 8b9c0d1e-2f3a-4b4c-9d5e-7f8a9b0c1d2e
+    InternalError:
+      description: Erreur interne TaskFlow. Renvoyer la meme demande plus tard (idempotent).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            success: false
+            error: { code: INTERNAL_ERROR, message: 'Une erreur interne est survenue.' }
+            request_id: 9c0d1e2f-3a4b-4c5d-8e6f-8a9b0c1d2e3f
+    ServiceUnavailable:
+      description: TaskFlow temporairement indisponible (maintenance). Renvoyer plus tard.
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            success: false
+            error: { code: SERVICE_UNAVAILABLE, message: 'Service temporairement indisponible.' }
+            request_id: 0d1e2f3a-4b5c-4d6e-9f7a-9b0c1d2e3f4a

@@ -52,6 +52,11 @@ class TicketFile extends BaseModel
 
     protected $appends = ['file_url', 'icon', 'file'];
 
+    /** visible_to_client : document mis a disposition dans l'espace client. */
+    protected $casts = [
+        'visible_to_client' => 'boolean',
+    ];
+
     public function getFileUrlAttribute()
     {
         if($this->external_link){

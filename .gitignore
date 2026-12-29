@@ -3,6 +3,7 @@
 /public/storage
 /Documents
 /docs/*
+!/docs/api/
 !public/user-uploads/.htaccess
 /storage/*.key
 .env.backup

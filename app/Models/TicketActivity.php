@@ -51,6 +51,16 @@ class TicketActivity extends BaseModel
     protected $with = ['assignedTo', 'channel', 'group', 'ticketType'];
     protected $appends = ['details'];
 
+    /** change_details : anciennes et nouvelles valeurs de la modification tracee. */
+    protected $casts = [
+        'change_details' => 'array',
+    ];
+
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Team::class, 'department_id');
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
