@@ -28,6 +28,21 @@ class TicketNotification extends BaseModel
     const STATUS_SENT = 'sent';
     const STATUS_FAILED = 'failed';
     const STATUS_RETRYING = 'retrying';
+    const STATUS_SENDING = 'sending';
+
+    // Evenements communiques au client (paragraphe 9.1)
+    const EVENT_RECEIVED = 'received';
+    const EVENT_TAKEN = 'taken';
+    const EVENT_STATUS = 'status';
+    const EVENT_PENDING = 'pending';
+    const EVENT_REPLY = 'reply';
+    const EVENT_RESOLVED = 'resolved';
+    const EVENT_CLOSED = 'closed';
+
+    const EVENTS = [
+        self::EVENT_RECEIVED, self::EVENT_TAKEN, self::EVENT_STATUS, self::EVENT_PENDING,
+        self::EVENT_REPLY, self::EVENT_RESOLVED, self::EVENT_CLOSED,
+    ];
 
     protected $table = 'ticket_notifications';
 

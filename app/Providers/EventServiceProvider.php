@@ -560,6 +560,11 @@ class EventServiceProvider extends ServiceProvider
 
     ];
 
+    /** Notifications du module Tickets (e-mails au client, notifications internes). */
+    protected $subscribe = [
+        \App\Listeners\Tickets\TicketNotificationSubscriber::class,
+    ];
+
     protected $observers = [
         ClientContact::class => [ClientContactObserver::class],
         ClientDetails::class => [ClientDetailsObserver::class],

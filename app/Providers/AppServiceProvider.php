@@ -33,6 +33,9 @@ class AppServiceProvider extends ServiceProvider
         // Regles d'acces aux tickets : une instance par requete, qui memorise
         // le departement de chaque utilisateur le temps de cette requete.
         $this->app->scoped(\App\Services\Tickets\TicketAccess::class);
+
+        // File des e-mails clients a envoyer apres la reponse de la requete en cours
+        $this->app->scoped(\App\Services\Tickets\TicketClientNotifier::class);
     }
 
     public function boot()

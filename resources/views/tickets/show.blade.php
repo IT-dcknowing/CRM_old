@@ -330,6 +330,47 @@
                     </div>
                 @endif
 
+                {{-- E-mails au client --}}
+                @if ($canTreat)
+                    <div class="dck-card mb-3">
+                        <div class="tk-section">
+                            <h3>@lang('tickets.clientEmails.title')</h3>
+                            @if ($clientEmails->isEmpty())
+                                <p class="f-13 text-dark-grey mb-0">@lang('tickets.clientEmails.none')</p>
+                            @else
+                                <ul class="tk-timeline">
+                                    @foreach ($clientEmails as $email)
+                                        @php($tone = ['sent' => 'ok', 'failed' => 'err', 'retrying' => 'warn'][$email->status] ?? 'wait')
+                                        <li>
+                                            <div class="d-flex justify-content-between align-items-start" style="gap:8px">
+                                                <span>{{ __('tickets.clientEmails.events.' . $email->event) }}</span>
+                                                <span class="dck-badge is-{{ $tone }}">{{ __('tickets.clientEmails.statuses.' . $email->status) }}</span>
+                                            </div>
+                                            <small class="text-dark-grey d-block">
+                                                {{ $fmt($email->sent_at ?? $email->created_at) }} · {{ $email->recipient_email }}
+                                                @if ($email->status !== 'sent' && $email->attempts)
+                                                    · @lang('tickets.clientEmails.attempts', ['count' => $email->attempts])
+                                                @endif
+                                                @if ($email->status === 'retrying' && $email->next_attempt_at)
+                                                    · @lang('tickets.clientEmails.nextAttempt', ['date' => $fmt($email->next_attempt_at)])
+                                                @endif
+                                            </small>
+                                            @if ($email->last_error && $email->status !== 'sent')
+                                                <small class="text-red d-block">{{ \Illuminate\Support\Str::limit($email->last_error, 160) }}</small>
+                                            @endif
+                                            @if ($canReply && in_array($email->status, ['failed', 'retrying']))
+                                                <button type="button" class="btn btn-sm btn-secondary mt-1 tk-action" data-url="{{ route('tickets.notifications.resend', $email->id) }}">
+                                                    <i class="bi bi-arrow-repeat"></i> @lang('tickets.clientEmails.resend')
+                                                </button>
+                                            @endif
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        </div>
+                    </div>
+                @endif
+
                 {{-- Historique --}}
                 <div class="dck-card mb-3">
                     <div class="tk-section">

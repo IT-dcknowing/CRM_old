@@ -80,6 +80,42 @@ return [
         'personal' => 'Il vous est personnel : ne le transférez pas. Si vous n\'êtes pas à l\'origine de cette demande, ignorez simplement ce message.',
     ],
 
+    // E-mails envoyes au client a chaque etape (paragraphe 9.1)
+    'notifications' => [
+        'message' => 'Message de nos équipes :',
+        'files' => '{1} Un document est disponible dans votre espace de suivi.|[2,*] :count documents sont disponibles dans votre espace de suivi.',
+        'action' => 'Suivre ma demande',
+        'link_hint' => 'Ce lien personnel vous donne accès à toutes vos demandes pendant :days jours. Ne le transférez pas.',
+        'received' => [
+            'subject' => 'Demande reçue — :reference',
+            'intro' => 'Nous avons bien reçu votre demande. Elle est enregistrée sous la référence :reference ; nos équipes vont l\'étudier.',
+        ],
+        'taken' => [
+            'subject' => 'Votre demande est prise en charge — :reference',
+            'intro' => 'Bonne nouvelle : votre demande :reference est désormais prise en charge par nos équipes.',
+        ],
+        'status' => [
+            'subject' => 'Évolution de votre demande — :reference',
+            'intro' => 'Le traitement de votre demande :reference a évolué.',
+        ],
+        'pending' => [
+            'subject' => 'Nous attendons votre retour — :reference',
+            'intro' => 'Pour poursuivre le traitement de votre demande :reference, nos équipes ont besoin d\'un retour de votre part.',
+        ],
+        'reply' => [
+            'subject' => 'Nouvelle réponse à votre demande — :reference',
+            'intro' => 'Nos équipes ont répondu à votre demande :reference.',
+        ],
+        'resolved' => [
+            'subject' => 'Votre demande a été traitée — :reference',
+            'intro' => 'Le traitement de votre demande :reference est terminé. Retrouvez le résultat ci-dessous et dans votre espace de suivi.',
+        ],
+        'closed' => [
+            'subject' => 'Votre demande est clôturée — :reference',
+            'intro' => 'Votre demande :reference est clôturée. Merci de votre confiance.',
+        ],
+    ],
+
     'footer' => 'Espace personnel et confidentiel. Ne partagez pas votre lien d\'accès.',
 
 ];

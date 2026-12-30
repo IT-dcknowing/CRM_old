@@ -40,15 +40,15 @@ class TicketAgent extends BaseNotification
     {
         $via = ['database'];
 
-        if ($this->emailSetting->send_email == 'yes' && $notifiable->email_notifications && $notifiable->email != '') {
+        if ($this->emailSetting?->send_email == 'yes' && $notifiable->email_notifications && $notifiable->email != '') {
             array_push($via, 'mail');
         }
 
-        if ($this->emailSetting->send_slack == 'yes' && $this->company->slackSetting->status == 'active') {
+        if ($this->emailSetting?->send_slack == 'yes' && $this->company->slackSetting?->status == 'active') {
             $this->slackUserNameCheck($notifiable) ? array_push($via, 'slack') : null;
         }
 
-        if ($this->emailSetting->send_push == 'yes' && push_setting()->status == 'active') {
+        if ($this->emailSetting?->send_push == 'yes' && push_setting()->status == 'active') {
             array_push($via, OneSignalChannel::class);
         }
 

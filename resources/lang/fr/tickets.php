@@ -130,6 +130,31 @@ return [
         'hint' => 'Le client accède à ses demandes par un lien personnel valable :days jours, joint à chaque e-mail. Révoquez les liens en cas de doute (e-mail transféré, changement d\'interlocuteur).',
     ],
 
+    // E-mails envoyes au client (paragraphe 9.2)
+    'clientEmails' => [
+        'title' => 'E-mails au client',
+        'none' => 'Aucun e-mail envoyé au client pour ce ticket.',
+        'resend' => 'Renvoyer',
+        'attempts' => ':count tentative(s)',
+        'nextAttempt' => 'nouvelle tentative :date',
+        'events' => [
+            'received' => 'Accusé de réception',
+            'taken' => 'Prise en charge',
+            'status' => 'Évolution du statut',
+            'pending' => 'Attente du client',
+            'reply' => 'Réponse',
+            'resolved' => 'Résultat',
+            'closed' => 'Clôture',
+        ],
+        'statuses' => [
+            'pending' => 'En attente',
+            'sending' => 'Envoi en cours',
+            'sent' => 'Envoyé',
+            'retrying' => 'Échec, nouvel essai prévu',
+            'failed' => 'Échec définitif',
+        ],
+    ],
+
     'messages' => [
         'statusChanged' => 'Statut mis à jour.',
         'taken' => 'Ticket pris en charge.',
@@ -146,6 +171,8 @@ return [
         'clientLinkFailed' => 'L\'e-mail n\'a pas pu être envoyé. Vérifiez la configuration de la messagerie.',
         'clientLinkNoEmail' => 'Ce client n\'a pas d\'adresse e-mail.',
         'clientLinksRevoked' => 'Liens de suivi révoqués : :count.',
+        'emailResent' => 'E-mail renvoyé au client.',
+        'emailResendFailed' => 'Le renvoi a échoué : :error',
     ],
 
     // Tableau de bord (cahier des charges, 12)

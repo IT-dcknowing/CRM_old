@@ -15,6 +15,8 @@ use App\Models\TicketReply;
 use App\Models\TicketService;
 use App\Models\User;
 use App\Models\ClientAccessToken;
+use App\Models\TicketNotification;
+use App\Services\Tickets\TicketClientNotifier;
 use App\Services\Tickets\ClientAccessLinks;
 use App\Services\Tickets\TicketAccess;
 use App\Services\Tickets\TicketActionException;
@@ -118,6 +120,7 @@ class TicketController extends AccountBaseController
             : collect();
         $this->priorities = TicketPriority::cases();
         $this->possibleDuplicateOf = $ticket->requester?->clientDetails?->possible_duplicate_of;
+        $this->clientEmails = TicketNotification::where('ticket_id', $ticket->id)->orderByDesc('id')->limit(30)->get();
         $this->clientLinks = $ticket->user_id ? [
             'active' => ClientAccessToken::valid()->where('user_id', $ticket->user_id)->count(),
             'lastOpened' => ClientAccessToken::where('user_id', $ticket->user_id)->max('last_used_at'),
@@ -260,6 +263,21 @@ class TicketController extends AccountBaseController
         }
 
         return Reply::success(__('tickets.messages.clientLinkSent'));
+    }
+
+    /** Renvoie un e-mail au client (nouvelle serie de tentatives, envoi immediat). */
+    public function resendNotification($notificationId, TicketAccess $access, TicketClientNotifier $notifier)
+    {
+        $notification = TicketNotification::findOrFail((int) $notificationId);
+        $ticket = $this->ticket($notification->ticket_id);
+
+        abort_403(!$access->canReplyToClient(user(), $ticket));
+
+        if (!$notifier->resend($notification)) {
+            return Reply::error(__('tickets.messages.emailResendFailed', ['error' => (string) $notification->fresh()->last_error]));
+        }
+
+        return Reply::success(__('tickets.messages.emailResent'));
     }
 
     /** Revoque tous les liens de suivi du client : l'acces a son espace est coupe aussitot. */
