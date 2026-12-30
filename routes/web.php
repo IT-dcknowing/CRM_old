@@ -833,6 +833,8 @@ Route::group(['middleware' => 'auth', 'prefix' => 'account'], function () {
         Route::post('tickets/{id}/priority', [TicketController::class, 'priority'])->whereNumber('id')->name('tickets.priority');
         Route::post('tickets/{id}/due-date', [TicketController::class, 'dueDate'])->whereNumber('id')->name('tickets.due_date');
         Route::post('tickets/{id}/messages', [TicketController::class, 'storeMessage'])->whereNumber('id')->name('tickets.messages.store');
+        Route::post('tickets/{id}/client-link', [TicketController::class, 'sendClientLink'])->name('tickets.client_link.send');
+        Route::post('tickets/{id}/client-link/revoke', [TicketController::class, 'revokeClientLinks'])->name('tickets.client_link.revoke');
         Route::get('tickets/files/{fileId}', [TicketController::class, 'downloadFile'])->whereNumber('fileId')->name('tickets.files.download');
         Route::post('tickets/files/{fileId}/visibility', [TicketController::class, 'fileVisibility'])->whereNumber('fileId')->name('tickets.files.visibility');
         Route::delete('tickets/{id}', [TicketController::class, 'destroy'])->whereNumber('id')->name('tickets.destroy');

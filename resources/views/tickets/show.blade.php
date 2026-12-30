@@ -303,6 +303,33 @@
                     </div>
                 </div>
 
+                {{-- Espace de suivi du client --}}
+                @if ($canReply && $clientLinks && $ticket->requester)
+                    <div class="dck-card mb-3">
+                        <div class="tk-section">
+                            <h3>@lang('tickets.clientSpace.title')</h3>
+                            <dl class="tk-props">
+                                <div><dt>@lang('tickets.clientSpace.activeLinks')</dt><dd>{{ $clientLinks['active'] }}</dd></div>
+                                <div>
+                                    <dt>@lang('tickets.clientSpace.lastOpened')</dt>
+                                    <dd>{{ $clientLinks['lastOpened'] ? $fmt(\Carbon\Carbon::parse($clientLinks['lastOpened'])) : __('tickets.clientSpace.never') }}</dd>
+                                </div>
+                            </dl>
+                            <p class="f-12 text-dark-grey mt-2 mb-3">@lang('tickets.clientSpace.hint', ['days' => (int) config('tickets.client_link_days', 90)])</p>
+                            <div class="d-flex flex-wrap" style="gap:8px">
+                                <button type="button" class="btn btn-sm btn-primary tk-action" data-url="{{ route('tickets.client_link.send', $ticket->id) }}">
+                                    <i class="bi bi-envelope"></i> @lang('tickets.clientSpace.send')
+                                </button>
+                                @if ($clientLinks['active'] > 0)
+                                    <button type="button" class="btn btn-sm btn-secondary tk-action" data-url="{{ route('tickets.client_link.revoke', $ticket->id) }}">
+                                        <i class="bi bi-slash-circle"></i> @lang('tickets.clientSpace.revoke')
+                                    </button>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
                 {{-- Historique --}}
                 <div class="dck-card mb-3">
                     <div class="tk-section">

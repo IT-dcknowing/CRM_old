@@ -38,6 +38,34 @@ enum TicketStatus: string
     }
 
     /** Couleur de pastille, dans la palette deja utilisee par l'application. */
+    /**
+     * Libelle montre au client dans son espace de suivi : formule de son
+     * point de vue, sans le vocabulaire interne (« À faire », « Ouvert »).
+     */
+    public function clientLabel(): string
+    {
+        return match ($this) {
+            self::Open => 'Reçue',
+            self::Todo => 'Prise en compte',
+            self::InProgress => 'En cours de traitement',
+            self::Pending => 'En attente de votre retour',
+            self::Resolved => 'Traitée',
+            self::Closed => 'Clôturée',
+        };
+    }
+
+    /** Ton du badge dans l'espace client (une demande recue n'est pas une alerte). */
+    public function clientTone(): string
+    {
+        return match ($this) {
+            self::Open, self::Todo => 'wait',
+            self::InProgress => 'info',
+            self::Pending => 'warn',
+            self::Resolved => 'ok',
+            self::Closed => 'closed',
+        };
+    }
+
     public function color(): string
     {
         return match ($this) {

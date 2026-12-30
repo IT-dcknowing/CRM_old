@@ -119,6 +119,17 @@ return [
     ],
 
     // Messages
+    // Espace de suivi du client (paragraphe 8.4)
+    'clientSpace' => [
+        'title' => 'Espace de suivi du client',
+        'activeLinks' => 'Liens actifs',
+        'lastOpened' => 'Dernière ouverture',
+        'never' => 'jamais',
+        'send' => 'Envoyer un nouveau lien',
+        'revoke' => 'Révoquer les liens',
+        'hint' => 'Le client accède à ses demandes par un lien personnel valable :days jours, joint à chaque e-mail. Révoquez les liens en cas de doute (e-mail transféré, changement d\'interlocuteur).',
+    ],
+
     'messages' => [
         'statusChanged' => 'Statut mis à jour.',
         'taken' => 'Ticket pris en charge.',
@@ -131,6 +142,10 @@ return [
         'fileVisibility' => 'Visibilité du document mise à jour.',
         'deleted' => 'Ticket supprimé.',
         'settingsSaved' => 'Paramètres enregistrés.',
+        'clientLinkSent' => 'Un nouveau lien de suivi a été envoyé au client.',
+        'clientLinkFailed' => 'L\'e-mail n\'a pas pu être envoyé. Vérifiez la configuration de la messagerie.',
+        'clientLinkNoEmail' => 'Ce client n\'a pas d\'adresse e-mail.',
+        'clientLinksRevoked' => 'Liens de suivi révoqués : :count.',
     ],
 
     // Tableau de bord (cahier des charges, 12)

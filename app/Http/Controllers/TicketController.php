@@ -6,6 +6,7 @@ use App\DataTables\TicketDataTable;
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Helper\Reply;
+use App\Http\Controllers\ClientSpace\TicketClientSpaceController;
 use App\Http\Requests\Tickets\TicketMessageRequest;
 use App\Models\Team;
 use App\Models\Ticket;
@@ -13,6 +14,8 @@ use App\Models\TicketFile;
 use App\Models\TicketReply;
 use App\Models\TicketService;
 use App\Models\User;
+use App\Models\ClientAccessToken;
+use App\Services\Tickets\ClientAccessLinks;
 use App\Services\Tickets\TicketAccess;
 use App\Services\Tickets\TicketActionException;
 use App\Services\Tickets\TicketActivityPresenter;
@@ -115,6 +118,10 @@ class TicketController extends AccountBaseController
             : collect();
         $this->priorities = TicketPriority::cases();
         $this->possibleDuplicateOf = $ticket->requester?->clientDetails?->possible_duplicate_of;
+        $this->clientLinks = $ticket->user_id ? [
+            'active' => ClientAccessToken::valid()->where('user_id', $ticket->user_id)->count(),
+            'lastOpened' => ClientAccessToken::where('user_id', $ticket->user_id)->max('last_used_at'),
+        ] : null;
 
         return view('tickets.show', $this->data);
     }
@@ -229,6 +236,40 @@ class TicketController extends AccountBaseController
     private function canDelete(TicketAccess $access): bool
     {
         return $access->isAdmin(user()) || user()->permission('delete_tickets') === 'all';
+    }
+
+    /** Envoie au client un lien neuf vers son espace de suivi (paragraphe 8.4). */
+    public function sendClientLink($id, TicketAccess $access, ClientAccessLinks $links)
+    {
+        $ticket = $this->ticket($id);
+
+        abort_403(!$access->canReplyToClient(user(), $ticket));
+
+        $client = $ticket->requester;
+
+        if (!$client?->email) {
+            return Reply::error(__('tickets.messages.clientLinkNoEmail'));
+        }
+
+        try {
+            TicketClientSpaceController::mailLink($links, $client);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return Reply::error(__('tickets.messages.clientLinkFailed'));
+        }
+
+        return Reply::success(__('tickets.messages.clientLinkSent'));
+    }
+
+    /** Revoque tous les liens de suivi du client : l'acces a son espace est coupe aussitot. */
+    public function revokeClientLinks($id, TicketAccess $access, ClientAccessLinks $links)
+    {
+        $ticket = $this->ticket($id);
+
+        abort_403(!$access->canReplyToClient(user(), $ticket) || !$ticket->requester);
+
+        return Reply::success(__('tickets.messages.clientLinksRevoked', ['count' => $links->revokeAll($ticket->requester)]));
     }
 
     private function ticket($id): Ticket

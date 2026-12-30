@@ -21,6 +21,7 @@ use App\Http\Controllers\Payment\FlutterwaveController;
 use App\Http\Controllers\Payment\StripeWebhookController;
 use App\Http\Controllers\PublicLeadGdprController;
 use App\Http\Controllers\FormController;
+use App\Http\Controllers\ClientSpace\TicketClientSpaceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -42,6 +43,20 @@ Route::get('/', function () {
 Route::get('/form/contract', [FormController::class , 'formcontract'])->name('form.contract');
 Route::post('/form/contract/store', [FormController::class , 'storecontract'])->name('form.contract.store');
 Route::get('/form/contract/show/{id}', [FormController::class , 'contractview'])->name('form.contract.show');
+
+// Espace de suivi du client (module Tickets) : acces par lien personnel, sans compte
+Route::prefix('suivi')->name('ticket-client.')->group(function () {
+    Route::get('acces/{token}', [TicketClientSpaceController::class, 'access'])->name('access');
+    Route::get('nouveau-lien', [TicketClientSpaceController::class, 'linkForm'])->name('link.form');
+    Route::post('nouveau-lien', [TicketClientSpaceController::class, 'requestLink'])->name('link.request');
+
+    Route::middleware('ticket.client')->group(function () {
+        Route::get('/', [TicketClientSpaceController::class, 'dashboard'])->name('dashboard');
+        Route::get('demandes/{reference}', [TicketClientSpaceController::class, 'show'])->name('show');
+        Route::get('fichiers/{fileId}', [TicketClientSpaceController::class, 'download'])->whereNumber('fileId')->name('files.download');
+        Route::post('deconnexion', [TicketClientSpaceController::class, 'logout'])->name('logout');
+    });
+});
 
 Route::get('/invitation/{code}', [RegisterController::class , 'invitation'])->name('invitation');
 Route::post('/invitation/accept-invite', [RegisterController::class , 'acceptInvite'])->name('accept_invite');

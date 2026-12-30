@@ -1,0 +1,153 @@
+/* ══════════════════════════════════════════════════════════════
+   Espace de suivi du client (module Tickets)
+   ──────────────────────────────────────────────────────────────
+   Feuille autonome : l'espace client n'embarque ni Bootstrap ni
+   les styles de l'administration. Reprend la direction artistique
+   « dck » de TaskFlow : noir primaire, gris froids, rayon 12px,
+   bordures fines, references en IBM Plex Mono.
+   ══════════════════════════════════════════════════════════════ */
+
+:root {
+  --n0:#ffffff; --n50:#f9fafb; --n100:#f3f4f6; --n200:#e5e7eb;
+  --n300:#d1d5db; --n400:#9ca3af; --n500:#6b7280; --n700:#374151; --n900:#111827;
+  --ok:#3f6212;   --ok-bg:#f2f8e9;   --ok-line:#cbe0a8;
+  --warn:#a16207; --warn-bg:#fef9e7; --warn-line:#f3dfa2;
+  --err:#b42318;  --err-bg:#fdf1f0;  --err-line:#f2c9c6;
+  --info:#0369a1; --info-bg:#eff8ff; --info-line:#b3ddf7;
+  --radius:12px;
+  --f-num:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+* { box-sizing:border-box; }
+
+body {
+  margin:0; background:var(--n50); color:var(--n900);
+  font:14px/1.55 'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+a { color:inherit; }
+
+.tc-top {
+  background:var(--n0); border-bottom:1px solid var(--n200);
+}
+.tc-top__in {
+  max-width:1080px; margin:0 auto; padding:14px 20px;
+  display:flex; align-items:center; gap:14px;
+}
+.tc-top__logo { height:32px; width:auto; }
+.tc-top__name { font-weight:600; }
+.tc-top__space { color:var(--n500); font-size:13px; }
+.tc-top__end { margin-left:auto; }
+
+.tc-main { max-width:1080px; margin:0 auto; padding:28px 20px 48px; }
+.tc-narrow { max-width:480px; margin:48px auto; }
+
+h1.tc-h1 { font-size:24px; line-height:1.25; margin:0 0 6px; letter-spacing:-.01em; }
+h2.tc-h2 { font-size:15px; margin:0 0 14px; }
+.tc-muted { color:var(--n500); }
+.tc-lead { color:var(--n700); margin:0 0 24px; }
+
+.tc-card {
+  background:var(--n0); border:1px solid var(--n200); border-radius:var(--radius);
+  padding:20px; margin-bottom:20px;
+}
+
+.tc-kpis { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin-bottom:20px; }
+.tc-kpi { background:var(--n0); border:1px solid var(--n200); border-radius:var(--radius); padding:16px 18px; }
+.tc-kpi__label { color:var(--n500); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+.tc-kpi__value { font:600 28px/1.2 var(--f-num); margin-top:4px; }
+
+.tc-grid { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:20px; align-items:start; }
+
+.tc-table { width:100%; border-collapse:collapse; }
+.tc-table th {
+  text-align:left; font-weight:500; color:var(--n500); font-size:12px;
+  padding:0 10px 10px; border-bottom:1px solid var(--n200); white-space:nowrap;
+}
+.tc-table td { padding:12px 10px; border-bottom:1px solid var(--n100); vertical-align:top; }
+.tc-table tr:last-child td { border-bottom:0; }
+.tc-table a { text-decoration:none; }
+.tc-table a:hover .tc-subject { text-decoration:underline; }
+
+.tc-ref { font:500 12px var(--f-num); color:var(--n700); white-space:nowrap; }
+.tc-subject { font-weight:500; }
+
+.tc-badge {
+  display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:500;
+  border:1px solid var(--n300); background:var(--n100); color:var(--n700); white-space:nowrap;
+}
+.tc-badge.is-ok { color:var(--ok); background:var(--ok-bg); border-color:var(--ok-line); }
+.tc-badge.is-warn { color:var(--warn); background:var(--warn-bg); border-color:var(--warn-line); }
+.tc-badge.is-info { color:var(--info); background:var(--info-bg); border-color:var(--info-line); }
+.tc-badge.is-wait { color:var(--n700); background:var(--n100); border-color:var(--n300); }
+.tc-badge.is-closed { color:var(--n500); background:var(--n0); border-color:var(--n200); }
+
+.tc-list { list-style:none; margin:0; padding:0; }
+.tc-list li { padding:10px 0; border-bottom:1px solid var(--n100); }
+.tc-list li:last-child { border-bottom:0; }
+.tc-list small { display:block; color:var(--n500); font-size:12px; }
+
+.tc-file { display:flex; gap:10px; align-items:center; text-decoration:none; }
+.tc-file__icon {
+  flex:none; width:34px; height:34px; border-radius:8px; background:var(--n100);
+  display:grid; place-items:center; font:600 10px var(--f-num); color:var(--n700); text-transform:uppercase;
+}
+.tc-file:hover .tc-file__name { text-decoration:underline; }
+.tc-file__name { font-weight:500; word-break:break-all; }
+
+.tc-msg { border:1px solid var(--n200); border-radius:var(--radius); padding:14px 16px; margin-bottom:12px; background:var(--n0); }
+.tc-msg.is-team { background:var(--n50); }
+.tc-msg__head { display:flex; justify-content:space-between; gap:12px; margin-bottom:8px; font-size:13px; }
+.tc-msg__who { font-weight:600; }
+.tc-msg__body { word-wrap:break-word; }
+.tc-msg__files { display:flex; flex-wrap:wrap; gap:12px; margin-top:12px; }
+
+.tc-head { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start; justify-content:space-between; margin-bottom:20px; }
+.tc-dl { display:grid; grid-template-columns:auto 1fr; gap:8px 14px; margin:0; }
+.tc-dl dt { color:var(--n500); }
+.tc-dl dd { margin:0; }
+
+.tc-back { display:inline-block; margin-bottom:16px; color:var(--n500); text-decoration:none; font-size:13px; }
+.tc-back:hover { color:var(--n900); }
+
+.tc-alert { border-radius:var(--radius); padding:12px 14px; margin-bottom:20px; border:1px solid var(--info-line); background:var(--info-bg); color:var(--info); }
+.tc-alert.is-warn { border-color:var(--warn-line); background:var(--warn-bg); color:var(--warn); }
+.tc-alert.is-err { border-color:var(--err-line); background:var(--err-bg); color:var(--err); }
+
+.tc-field { display:block; margin-bottom:14px; }
+.tc-field span { display:block; font-weight:500; margin-bottom:6px; }
+.tc-input {
+  width:100%; padding:10px 12px; border:1px solid var(--n300); border-radius:10px; font:inherit; background:var(--n0);
+}
+.tc-input:focus { outline:2px solid var(--n900); outline-offset:1px; border-color:var(--n900); }
+.tc-error { color:var(--err); font-size:13px; margin-top:6px; }
+
+.tc-btn {
+  display:inline-block; padding:10px 16px; border-radius:10px; border:1px solid var(--n900);
+  background:var(--n900); color:var(--n0); font:500 14px inherit; font-family:inherit; cursor:pointer; text-decoration:none;
+}
+.tc-btn:hover { background:var(--n700); }
+.tc-btn--ghost { background:transparent; color:var(--n700); border-color:var(--n300); padding:7px 12px; font-size:13px; }
+.tc-btn--ghost:hover { background:var(--n100); }
+
+.tc-pager { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; }
+
+.tc-foot { text-align:center; color:var(--n400); font-size:12px; padding:0 20px 32px; }
+
+@media (max-width: 860px) {
+  .tc-grid { grid-template-columns:1fr; }
+}
+
+@media (max-width: 640px) {
+  .tc-main { padding:20px 14px 40px; }
+  .tc-kpis { gap:8px; }
+  .tc-kpi { padding:12px; }
+  .tc-kpi__value { font-size:22px; }
+  .tc-top__space { display:none; }
+  /* Tableau des demandes en cartes empilees */
+  .tc-table thead { display:none; }
+  .tc-table, .tc-table tbody, .tc-table tr, .tc-table td { display:block; width:100%; }
+  .tc-table tr { padding:12px 0; border-bottom:1px solid var(--n100); }
+  .tc-table td { border:0; padding:2px 0; }
+  .tc-table td[data-label]::before { content:attr(data-label) " : "; color:var(--n500); font-size:12px; }
+}
