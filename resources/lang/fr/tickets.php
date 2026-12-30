@@ -28,6 +28,7 @@ return [
     'reference' => 'Référence',
     'client' => 'Client',
     'service' => 'Service',
+    'application' => 'Application',
     'requestType' => 'Nature',
     'subject' => 'Objet',
     'department' => 'Département',

@@ -23,6 +23,7 @@ class PortalTicketPresenter
         return [
             'reference' => $ticket->reference,
             'external_id' => $ticket->external_reference,
+            'application' => $ticket->application,
             'status' => $ticket->status,
             'status_label' => $status?->label() ?? $ticket->status,
             'received_at' => $ticket->created_at?->toIso8601String(),

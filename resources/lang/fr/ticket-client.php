@@ -30,6 +30,7 @@ return [
     'columns' => [
         'reference' => 'Référence',
         'application' => 'Application',
+        'service' => 'Service',
         'subject' => 'Objet',
         'submitted_at' => 'Soumise le',
         'status' => 'Statut',

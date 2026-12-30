@@ -69,6 +69,10 @@ class TicketScreensTest extends TestCase
             ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
             ->getJson(route('tickets.index', array_merge(['draw' => 1, 'start' => 0, 'length' => 50], $params)));
 
+        // Les en-tetes poses par withHeaders persistent : on les retire pour
+        // que les requetes suivantes du meme test ne soient pas vues comme ajax.
+        $this->flushHeaders();
+
         $response->assertOk();
 
         return collect($response->json('data'))->pluck('id')
@@ -120,6 +124,22 @@ class TicketScreensTest extends TestCase
         // Filtre par departement et recherche par reference
         $this->assertNotContains($sansDepartement->id, $this->tableRows($dg, ['department' => $compta->id]));
         $this->assertSame([$enCours->id], $this->tableRows($dg, ['searchText' => $enCours->reference]));
+    }
+
+    public function test_la_liste_filtre_par_application_et_la_fiche_l_affiche(): void
+    {
+        $dg = $this->director();
+        $taxflow = $this->ticket(null, ['application' => 'TaxFlow']);
+        $autre = $this->ticket(null, ['application' => 'PaieFlow']);
+
+        $this->assertSame([$taxflow->id], array_values(array_intersect(
+            $this->tableRows($dg, ['application' => 'TaxFlow']),
+            [$taxflow->id, $autre->id]
+        )));
+        $this->assertContains($taxflow->id, $this->tableRows($dg, ['searchText' => 'TaxFlow']));
+
+        $this->as($dg)->get(route('tickets.index'))->assertOk()->assertSee('filter-application', false)->assertSee('PaieFlow');
+        $this->as($dg)->get(route('tickets.show', $taxflow->ticket_number))->assertOk()->assertSee('TaxFlow');
     }
 
     public function test_la_fiche_est_refusee_hors_du_perimetre(): void

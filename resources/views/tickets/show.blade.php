@@ -280,6 +280,7 @@
                             <div><dt>@lang('tickets.company')</dt><dd>{{ $ticket->requester_company ?: ($ticket->requester?->clientDetails?->company_name ?: '--') }}</dd></div>
                             <div><dt>@lang('tickets.email')</dt><dd>{{ $ticket->requester_email ?: ($ticket->requester?->email ?: '--') }}</dd></div>
                             <div><dt>@lang('tickets.phone')</dt><dd>{{ $ticket->requester_phone ?: ($ticket->requester?->mobile ?: '--') }}</dd></div>
+                            <div><dt>@lang('tickets.application')</dt><dd>{{ $ticket->application ?: '--' }}</dd></div>
                             <div><dt>@lang('tickets.service')</dt><dd>{{ $ticket->service?->label ?? '--' }}</dd></div>
                             <div><dt>@lang('tickets.requestType')</dt><dd>{{ $ticket->requestType?->type ?? '--' }}</dd></div>
                             <div>

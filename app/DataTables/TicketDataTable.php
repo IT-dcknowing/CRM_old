@@ -46,7 +46,13 @@ class TicketDataTable extends BaseDataTable
                     . ($societe ? '<span class="f-12 text-dark-grey">' . e($societe) . '</span>' : '')
                     . '</div>';
             })
-            ->addColumn('service', fn (Ticket $row) => e($row->service?->label ?? '--'))
+            ->addColumn('service', function (Ticket $row) {
+                $service = e($row->service?->label ?? '--');
+
+                return $row->application
+                    ? '<div class="dck-cell-stack"><span class="f-13">' . e($row->application) . '</span><span class="f-12 text-dark-grey">' . $service . '</span></div>'
+                    : $service;
+            })
             ->addColumn('department', function (Ticket $row) {
                 return $row->department
                     ? e($row->department->team_name)
@@ -108,6 +114,7 @@ class TicketDataTable extends BaseDataTable
             'status' => $request->get('status'),
             'priority' => $request->get('priority'),
             'service' => $request->get('service'),
+            'application' => $request->get('application'),
             'client' => $request->get('client'),
             'start' => $request->get('startDate'),
             'end' => $request->get('endDate'),

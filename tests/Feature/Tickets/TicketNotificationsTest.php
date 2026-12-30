@@ -135,7 +135,7 @@ class TicketNotificationsTest extends TestCase
 
     public function test_l_e_mail_de_reponse_reprend_le_message_et_annonce_les_documents(): void
     {
-        $ticket = $this->receive();
+        $ticket = $this->receive(['application' => 'TaxFlow']);
         // Le message arrive du controleur deja echappe (TicketController::html)
         $reply = $this->workflow->replyToClient($ticket, $this->admin, nl2br(e("Bonjour,\nvoici le devis <b>signé</b>."), false));
         app(TicketAttachmentStore::class)->storeContent($reply, 'devis.pdf', '%PDF-1.4 devis signe', 'application/pdf', $this->admin->id, true);
@@ -145,6 +145,7 @@ class TicketNotificationsTest extends TestCase
         $html = $mail->render();
 
         $this->assertStringContainsString($ticket->reference, $html);
+        $this->assertStringContainsString('TaxFlow', $html);
         $this->assertStringContainsString('voici le devis &lt;b&gt;signé&lt;/b&gt;', $html);
         $this->assertStringContainsString('Un document est disponible', $html);
         $this->assertStringContainsString((string) $mail->trackingUrl, $html);

@@ -58,8 +58,12 @@
                 <dl class="tc-dl">
                     <dt>@lang('ticket-client.columns.reference')</dt>
                     <dd class="tc-ref">{{ $ticket->reference }}</dd>
-                    @if ($ticket->service)
+                    @if ($ticket->application)
                         <dt>@lang('ticket-client.columns.application')</dt>
+                        <dd>{{ $ticket->application }}</dd>
+                    @endif
+                    @if ($ticket->service)
+                        <dt>@lang('ticket-client.columns.service')</dt>
                         <dd>{{ $ticket->service->label }}</dd>
                     @endif
                     <dt>@lang('ticket-client.columns.submitted_at')</dt>

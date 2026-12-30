@@ -145,6 +145,18 @@ class PortalApiTest extends TestCase
         Event::assertDispatched(TicketReceived::class);
     }
 
+    public function test_l_application_concernee_est_enregistree_et_renvoyee(): void
+    {
+        $response = $this->postJson(self::BASE . '/tickets', $this->payload(['application' => '  TaxFlow ']), $this->auth());
+
+        $response->assertStatus(201)->assertJsonPath('data.application', 'TaxFlow');
+        $this->assertSame('TaxFlow', Ticket::withoutGlobalScopes()->where('reference', $response->json('data.reference'))->value('application'));
+
+        $this->postJson(self::BASE . '/tickets', $this->payload(['application' => str_repeat('x', 151)]), $this->auth())
+            ->assertStatus(422)
+            ->assertJsonStructure(['error' => ['details' => ['application']]]);
+    }
+
     public function test_le_renvoi_d_une_meme_demande_est_idempotent(): void
     {
         $payload = $this->payload();

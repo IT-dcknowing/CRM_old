@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.0 |
+| **Version** | 1.1 |
 | **Date** | 30 décembre 2026 |
 | **Public** | Développeur du Portail Clients DC-KNOWING |
 | **Spécification de référence** | [`openapi.yaml`](openapi.yaml) (OpenAPI 3.0) — fait foi en cas d'écart avec ce guide |
@@ -97,6 +97,7 @@ Chaque réponse de TaskFlow contient un en-tête `X-Request-Id` et un champ `req
 | `client.phone` | texte | non | 30 caractères max |
 | `client.company` | texte | non | Raison sociale, 150 caractères max |
 | `client.external_client_id` | texte | non | Identifiant du client dans le portail, s'il existe. Améliore la reconnaissance des clients récurrents |
+| `application` | texte | non | Application concernée, telle que nommée sur le portail (ex. `TaxFlow`). 150 caractères max. Affichée sur le ticket, filtrable dans TaskFlow et visible du client |
 | `service` | texte | non | Service demandé (abonnement à une application, expertise comptable, formation…) : **code** (de préférence) ou libellé. Voir `/referentiels`. TaskFlow en déduit le service interne chargé de la demande |
 | `request_type` | texte | non | Nature de la demande : **code** (de préférence) ou libellé. Voir `/referentiels` |
 | `subject` | texte | **oui** | Objet, 3 à 200 caractères |
@@ -142,6 +143,7 @@ Accept: application/json
     "company": "Société Exemple SARL",
     "external_client_id": "CLI-4589"
   },
+  "application": "TaxFlow",
   "service": "abonnement_application",
   "request_type": "devis",
   "subject": "Demande de devis pour la mise en place de TaskFlow",
@@ -162,6 +164,7 @@ Accept: application/json
   "data": {
     "reference": "TCK-2026-0001",
     "external_id": "PORTAIL-2026-000123",
+    "application": "TaxFlow",
     "status": "open",
     "status_label": "Ouvert",
     "received_at": "2026-12-29T10:15:02+00:00",
@@ -524,3 +527,4 @@ async function envoyerDemandeTaskFlow(demande) {
 | 1.0-draft | 29/12/2026 | Première version du contrat d'interface |
 | 1.0-draft | 29/12/2026 | Format de la clé précisé ; votre `X-Request-Id` est renvoyé dans `X-Client-Request-Id` ; `external_id` accepte le tiret bas (`_`) |
 | 1.0 | 30/12/2026 | API implémentée et recettée (collection Postman fournie) ; l'accusé de réception TaskFlow peut être désactivé (§8) |
+| 1.1 | 30/12/2026 | Nouveau champ facultatif `application` (application concernée, ex. `TaxFlow`), renvoyé dans les réponses. Évolution compatible : aucun changement obligatoire côté portail |

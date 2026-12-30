@@ -42,8 +42,8 @@
                             <td><a class="tc-ref" href="{{ route('ticket-client.show', $ticket->reference) }}">{{ $ticket->reference }}</a></td>
                             <td data-label="@lang('ticket-client.columns.subject')">
                                 <a href="{{ route('ticket-client.show', $ticket->reference) }}"><span class="tc-subject">{{ $ticket->subject }}</span></a>
-                                @if ($ticket->service)
-                                    <small class="tc-muted" style="display:block">{{ $ticket->service->label }}</small>
+                                @if ($ticket->application || $ticket->service)
+                                    <small class="tc-muted" style="display:block">{{ $ticket->application ?: $ticket->service->label }}</small>
                                 @endif
                             </td>
                             <td data-label="@lang('ticket-client.columns.submitted_at')">{{ $ticket->created_at?->timezone($tz)->format('d/m/Y') }}</td>

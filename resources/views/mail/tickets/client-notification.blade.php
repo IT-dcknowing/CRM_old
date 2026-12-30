@@ -6,6 +6,9 @@
 @component('mail::panel')
 **@lang('ticket-client.columns.reference') :** {{ $ticket->reference }}<br>
 **@lang('ticket-client.columns.subject') :** {{ $ticket->subject }}<br>
+@if ($ticket->application)
+**@lang('ticket-client.columns.application') :** {{ $ticket->application }}<br>
+@endif
 **@lang('ticket-client.columns.status') :** {{ $status?->clientLabel() ?? $ticket->status }}
 @endcomponent
 

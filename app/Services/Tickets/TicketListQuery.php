@@ -57,7 +57,7 @@ class TicketListQuery
     /**
      * Filtres du tableau. Valeurs vides ou « all » ignorees.
      *
-     * @param array{department?:mixed, status?:mixed, priority?:mixed, service?:mixed, client?:mixed, agent?:mixed, start?:mixed, end?:mixed, search?:mixed} $filters
+     * @param array{department?:mixed, status?:mixed, priority?:mixed, service?:mixed, application?:mixed, client?:mixed, agent?:mixed, start?:mixed, end?:mixed, search?:mixed} $filters
      */
     public function applyFilters(Builder $query, array $filters): Builder
     {
@@ -80,6 +80,10 @@ class TicketListQuery
 
         if (($service = $valeur('service')) !== null) {
             $query->where('tickets.service_id', (int) $service);
+        }
+
+        if (($application = $valeur('application')) !== null) {
+            $query->where('tickets.application', (string) $application);
         }
 
         if (($client = $valeur('client')) !== null) {
@@ -106,6 +110,7 @@ class TicketListQuery
             $query->where(function (Builder $q) use ($motif) {
                 $q->where('tickets.reference', 'like', $motif)
                     ->orWhere('tickets.subject', 'like', $motif)
+                    ->orWhere('tickets.application', 'like', $motif)
                     ->orWhere('tickets.requester_name', 'like', $motif)
                     ->orWhere('tickets.requester_company', 'like', $motif)
                     ->orWhere('tickets.requester_email', 'like', $motif)

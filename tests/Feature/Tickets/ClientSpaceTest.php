@@ -172,7 +172,7 @@ class ClientSpaceTest extends TestCase
 
     public function test_le_detail_montre_les_reponses_mais_jamais_les_notes_internes(): void
     {
-        $ticket = $this->portalTicket(['description' => 'Ma demande initiale']);
+        $ticket = $this->portalTicket(['description' => 'Ma demande initiale', 'application' => 'TaxFlow']);
         $workflow = app(TicketWorkflowService::class);
         $workflow->addNote($ticket, $this->admin, 'NOTE-INTERNE-SECRETE');
         $workflow->replyToClient($ticket, $this->admin, 'Voici notre proposition.');
@@ -183,6 +183,7 @@ class ClientSpaceTest extends TestCase
         $this->get(route('ticket-client.show', $ticket->reference))
             ->assertOk()
             ->assertSee('Ma demande initiale')
+            ->assertSee('TaxFlow')
             ->assertSee('Voici notre proposition.')
             ->assertSee(__('ticket-client.history.created'))
             ->assertSee(__('ticket-client.history.reply'))

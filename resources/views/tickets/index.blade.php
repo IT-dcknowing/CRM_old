@@ -86,6 +86,22 @@
                 </div>
             </div>
 
+            @if ($applications->isNotEmpty())
+                <div class="more-filter-items">
+                    <label class="f-14 text-dark-grey mb-12 text-capitalize" for="filter-application">@lang('tickets.application')</label>
+                    <div class="select-filter mb-4">
+                        <div class="select-others">
+                            <select class="form-control select-picker tk-filter" id="filter-application" data-live-search="true" data-container="body" data-size="8">
+                                <option value="all">@lang('tickets.all')</option>
+                                @foreach ($applications as $application)
+                                    <option value="{{ $application }}">{{ $application }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             <div class="more-filter-items">
                 <label class="f-14 text-dark-grey mb-12 text-capitalize" for="filter-service">@lang('tickets.service')</label>
                 <div class="select-filter mb-4">
@@ -171,6 +187,7 @@
             data['status'] = $('#filter-status').val();
             data['priority'] = $('#filter-priority').val();
             data['service'] = $('#filter-service').val();
+            data['application'] = $('#filter-application').val();
             data['client'] = $('#filter-client').val();
             data['searchText'] = $('#search-text-field').val();
         });

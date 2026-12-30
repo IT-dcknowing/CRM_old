@@ -22,7 +22,7 @@ class PortalTicketValidator
     const MAX_FILE_BYTES = 4 * 1024 * 1024;
     const MAX_TOTAL_BYTES = 10 * 1024 * 1024;
 
-    private const CHAMPS = ['external_id', 'submitted_at', 'client', 'service', 'request_type', 'subject', 'description', 'attachments', 'metadata'];
+    private const CHAMPS = ['external_id', 'submitted_at', 'client', 'application', 'service', 'request_type', 'subject', 'description', 'attachments', 'metadata'];
     private const CHAMPS_CLIENT = ['name', 'email', 'phone', 'company', 'external_client_id'];
     private const CHAMPS_PIECE = ['filename', 'mime_type', 'content_base64'];
 
@@ -46,6 +46,7 @@ class PortalTicketValidator
             'client.phone' => ['nullable', 'string', 'max:30'],
             'client.company' => ['nullable', 'string', 'max:150'],
             'client.external_client_id' => ['nullable', 'string', 'max:100'],
+            'application' => ['nullable', 'string', 'max:150'],
             'service' => ['nullable', 'string', 'max:100'],
             'request_type' => ['nullable', 'string', 'max:100'],
             'subject' => ['required', 'string', 'min:3', 'max:200'],

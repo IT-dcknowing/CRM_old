@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: TaskFlow - API Portail Clients (module Tickets)
-  version: 1.0.0
+  version: 1.1.0
   description: |
     API permettant au Portail Clients DC-KNOWING de transmettre a TaskFlow les demandes
     soumises par les clients et prospects. Chaque demande valide devient un ticket.
@@ -96,6 +96,7 @@ paths:
                     phone: '+225 07 00 00 00 00'
                     company: Societe Exemple SARL
                     external_client_id: CLI-4589
+                  application: TaxFlow
                   service: abonnement_application
                   request_type: devis
                   subject: Demande de devis pour la mise en place de TaskFlow
@@ -136,6 +137,7 @@ paths:
                 data:
                   reference: TCK-2026-0001
                   external_id: PORTAIL-2026-000123
+                  application: TaxFlow
                   status: open
                   status_label: Ouvert
                   received_at: '2026-12-29T10:15:02+00:00'
@@ -156,6 +158,7 @@ paths:
                 data:
                   reference: TCK-2026-0001
                   external_id: PORTAIL-2026-000123
+                  application: TaxFlow
                   status: in_progress
                   status_label: En cours
                   received_at: '2026-12-29T10:15:02+00:00'
@@ -201,6 +204,7 @@ paths:
                 data:
                   reference: TCK-2026-0001
                   external_id: PORTAIL-2026-000123
+                  application: TaxFlow
                   status: pending
                   status_label: En attente du client
                   received_at: '2026-12-29T10:15:02+00:00'
@@ -342,6 +346,14 @@ components:
               maxLength: 100
               nullable: true
               description: Identifiant du client cote portail, s'il en existe un.
+        application:
+          type: string
+          maxLength: 150
+          nullable: true
+          example: TaxFlow
+          description: |
+            Application concernee par la demande, telle que nommee sur le portail (texte libre).
+            Affichee sur le ticket, filtrable dans TaskFlow et visible du client.
         service:
           type: string
           maxLength: 100
@@ -399,6 +411,7 @@ components:
         status_label: { type: string, example: Ouvert }
         received_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+        application: { type: string, nullable: true, example: TaxFlow }
         attachments_received: { type: integer, minimum: 0 }
 
     TicketResponse:

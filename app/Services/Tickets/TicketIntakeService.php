@@ -151,6 +151,7 @@ class TicketIntakeService
             'type_id' => $type?->id,
             'department_id' => $route['department_id'],
             'service_id' => $route['service']?->id,
+            'application' => isset($data['application']) && trim((string) $data['application']) !== '' ? trim($data['application']) : null,
             'source' => Ticket::SOURCE_PORTAL,
             'api_client_id' => $apiClient->id,
             'external_reference' => $data['external_id'],

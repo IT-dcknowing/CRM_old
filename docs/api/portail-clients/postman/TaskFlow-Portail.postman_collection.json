@@ -255,7 +255,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"external_id\": \"{{externalId}}\",\n  \"submitted_at\": \"{{submittedAt}}\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"{{clientEmail}}\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Demande de recette Postman\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  }\n}",
+              "raw": "{\n  \"external_id\": \"{{externalId}}\",\n  \"submitted_at\": \"{{submittedAt}}\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"{{clientEmail}}\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"application\": \"TaxFlow\",\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Demande de recette Postman\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -323,7 +323,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"external_id\": \"{{externalId}}\",\n  \"submitted_at\": \"{{submittedAt}}\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"{{clientEmail}}\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Demande de recette Postman\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  }\n}",
+              "raw": "{\n  \"external_id\": \"{{externalId}}\",\n  \"submitted_at\": \"{{submittedAt}}\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"{{clientEmail}}\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"application\": \"TaxFlow\",\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Demande de recette Postman\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -373,7 +373,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"external_id\": \"{{externalId}}\",\n  \"submitted_at\": \"{{submittedAt}}\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"{{clientEmail}}\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Un tout autre sujet\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  }\n}",
+              "raw": "{\n  \"external_id\": \"{{externalId}}\",\n  \"submitted_at\": \"{{submittedAt}}\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"{{clientEmail}}\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"application\": \"TaxFlow\",\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Un tout autre sujet\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -421,7 +421,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"external_id\": \"{{externalId}}-PJ\",\n  \"submitted_at\": \"{{submittedAt}}\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"{{clientEmail}}\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Demande de recette Postman\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  },\n  \"attachments\": [\n    {\n      \"filename\": \"cahier-des-charges.pdf\",\n      \"mime_type\": \"application/pdf\",\n      \"content_base64\": \"JVBERi0xLjQKMSAwIG9iaiA8PCAvVHlwZSAvQ2F0YWxvZyA+PiBlbmRvYmoKdHJhaWxlciA8PCAvUm9vdCAxIDAgUiA+PgolJUVPRgo=\"\n    }\n  ]\n}",
+              "raw": "{\n  \"external_id\": \"{{externalId}}-PJ\",\n  \"submitted_at\": \"{{submittedAt}}\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"{{clientEmail}}\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"application\": \"TaxFlow\",\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Demande de recette Postman\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  },\n  \"attachments\": [\n    {\n      \"filename\": \"cahier-des-charges.pdf\",\n      \"mime_type\": \"application/pdf\",\n      \"content_base64\": \"JVBERi0xLjQKMSAwIG9iaiA8PCAvVHlwZSAvQ2F0YWxvZyA+PiBlbmRvYmoKdHJhaWxlciA8PCAvUm9vdCAxIDAgUiA+PgolJUVPRgo=\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -482,6 +482,7 @@
                   "    pm.expect(data.reference).to.eql(pm.collectionVariables.get(\"reference\"));",
                   "    pm.expect(data.status).to.be.oneOf([\"open\", \"todo\", \"in_progress\", \"pending\", \"resolved\", \"closed\"]);",
                   "    pm.expect(data.status_label).to.be.a(\"string\");",
+                  "    pm.expect(data.application).to.eql(\"TaxFlow\");",
                   "});"
                 ]
               }
@@ -554,7 +555,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"external_id\": \"{{externalId}}-422A\",\n  \"submitted_at\": \"{{submittedAt}}\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"{{clientEmail}}\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Demande de recette Postman\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  },\n  \"priorite\": \"urgent\"\n}",
+              "raw": "{\n  \"external_id\": \"{{externalId}}-422A\",\n  \"submitted_at\": \"{{submittedAt}}\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"{{clientEmail}}\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"application\": \"TaxFlow\",\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Demande de recette Postman\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  },\n  \"priorite\": \"urgent\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -604,7 +605,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"external_id\": \"{{externalId}}-422B\",\n  \"submitted_at\": \"29/12/2026\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"pas-un-email\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Demande de recette Postman\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  }\n}",
+              "raw": "{\n  \"external_id\": \"{{externalId}}-422B\",\n  \"submitted_at\": \"29/12/2026\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"pas-un-email\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"application\": \"TaxFlow\",\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Demande de recette Postman\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -654,7 +655,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"external_id\": \"{{externalId}}-422C\",\n  \"submitted_at\": \"{{submittedAt}}\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"{{clientEmail}}\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Demande de recette Postman\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  },\n  \"attachments\": [\n    {\n      \"filename\": \"faux.pdf\",\n      \"mime_type\": \"application/pdf\",\n      \"content_base64\": \"Y2VjaSBuJ2VzdCBwYXMgdW4gUERG\"\n    }\n  ]\n}",
+              "raw": "{\n  \"external_id\": \"{{externalId}}-422C\",\n  \"submitted_at\": \"{{submittedAt}}\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"{{clientEmail}}\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"application\": \"TaxFlow\",\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Demande de recette Postman\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  },\n  \"attachments\": [\n    {\n      \"filename\": \"faux.pdf\",\n      \"mime_type\": \"application/pdf\",\n      \"content_base64\": \"Y2VjaSBuJ2VzdCBwYXMgdW4gUERG\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"

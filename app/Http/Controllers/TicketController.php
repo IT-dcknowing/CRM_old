@@ -61,6 +61,8 @@ class TicketController extends AccountBaseController
             $this->counts = $lists->counts(user());
             $this->departments = Team::orderBy('team_name')->get(['id', 'team_name']);
             $this->services = TicketService::orderBy('position')->orderBy('label')->get(['id', 'label']);
+            $this->applications = $lists->visible(user())->whereNotNull('tickets.application')
+                ->distinct()->orderBy('tickets.application')->pluck('tickets.application');
             $this->statuses = TicketStatus::cases();
             $this->priorities = TicketPriority::cases();
             $this->clients = User::withoutGlobalScopes()
