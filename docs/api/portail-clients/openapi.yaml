@@ -1,13 +1,13 @@
 openapi: 3.0.3
 info:
   title: TaskFlow - API Portail Clients (module Tickets)
-  version: 1.0.0-draft
+  version: 1.0.0
   description: |
     API permettant au Portail Clients DC-KNOWING de transmettre a TaskFlow les demandes
     soumises par les clients et prospects. Chaque demande valide devient un ticket.
 
-    **Statut : projet de contrat (draft).** Les URL, champs et codes de reponse decrits ici
-    constituent l'engagement d'interface. L'implementation cote TaskFlow est en cours.
+    **Statut : implemente.** Les URL, champs et codes de reponse decrits ici constituent
+    l'engagement d'interface ; une collection Postman de recette est fournie (dossier postman/).
 
     Regles generales :
     - Appels **serveur a serveur uniquement** (jamais depuis le navigateur du visiteur :

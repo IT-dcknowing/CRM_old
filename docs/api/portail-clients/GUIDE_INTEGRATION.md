@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| **Version** | 1.0 — projet de contrat (draft) |
-| **Date** | 29 décembre 2026 |
+| **Version** | 1.0 |
+| **Date** | 30 décembre 2026 |
 | **Public** | Développeur du Portail Clients DC-KNOWING |
 | **Spécification de référence** | [`openapi.yaml`](openapi.yaml) (OpenAPI 3.0) — fait foi en cas d'écart avec ce guide |
 
-> **Statut :** ce document décrit l'interface convenue. L'implémentation côté TaskFlow est en cours.
-> Vous pouvez dès maintenant développer l'appel côté portail ; une clé de recette vous sera transmise
-> dès que l'environnement de test sera disponible.
+> **Statut :** l'API est implémentée côté TaskFlow et validée par la collection Postman fournie
+> (dossier [`postman/`](postman/)). Il vous reste à recevoir l'URL et la clé de l'environnement
+> à utiliser (§2), puis à développer l'appel côté portail.
 
 ---
 
@@ -335,7 +335,7 @@ Ainsi, **le visiteur n'est jamais bloqué** par une indisponibilité temporaire 
 4. Notification interne de l'équipe concernée.
 5. Par la suite, le client est informé par e-mail des étapes importantes (prise en charge, demande de complément, résultat, clôture).
 
-> **À coordonner :** TaskFlow envoyant désormais l'accusé de réception au client, il est conseillé que le portail **n'envoie plus sa propre confirmation au client** (pour éviter un double e-mail). La notification interne envoyée par le portail à l'entreprise peut également devenir inutile. Ce point est à convenir ensemble.
+> **À coordonner :** TaskFlow envoyant désormais l'accusé de réception au client, il est conseillé que le portail **n'envoie plus sa propre confirmation au client** (pour éviter un double e-mail). La notification interne envoyée par le portail à l'entreprise peut également devenir inutile. Ce point est à convenir ensemble : si vous préférez conserver la confirmation du portail, TaskFlow peut désactiver la sienne (réglage côté TaskFlow, aucune modification de l'API).
 
 Le lien de suivi n'est **pas** renvoyé dans la réponse de l'API : il est strictement personnel et transmis uniquement par e-mail au client.
 
@@ -485,6 +485,12 @@ async function envoyerDemandeTaskFlow(demande) {
 
 **Recette**
 
+> Une collection Postman prête à l'emploi vérifie l'essentiel de cette liste en une commande :
+> `postman/TaskFlow-Portail.postman_collection.json` (avec l'environnement `postman/TaskFlow-Portail.postman_environment.json`,
+> où renseigner `baseUrl` et `apiKey`). Dans Postman : *Import*, puis *Run collection*. En ligne de commande :
+> `postman collection run TaskFlow-Portail.postman_collection.json -e TaskFlow-Portail.postman_environment.json`.
+> Chaque exécution crée deux demandes de test.
+
 - [ ] Clé de recette reçue et stockée en variable d'environnement
 - [ ] `GET /ping` renvoie `200`
 - [ ] Une demande minimale renvoie `201` et une référence `TCK-…`
@@ -517,3 +523,4 @@ async function envoyerDemandeTaskFlow(demande) {
 |---|---|---|
 | 1.0-draft | 29/12/2026 | Première version du contrat d'interface |
 | 1.0-draft | 29/12/2026 | Format de la clé précisé ; votre `X-Request-Id` est renvoyé dans `X-Client-Request-Id` ; `external_id` accepte le tiret bas (`_`) |
+| 1.0 | 30/12/2026 | API implémentée et recettée (collection Postman fournie) ; l'accusé de réception TaskFlow peut être désactivé (§8) |

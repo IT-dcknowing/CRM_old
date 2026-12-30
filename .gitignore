@@ -4,6 +4,7 @@
 /Documents
 /docs/*
 !/docs/api/
+!/docs/tickets/
 !public/user-uploads/.htaccess
 /storage/*.key
 .env.backup

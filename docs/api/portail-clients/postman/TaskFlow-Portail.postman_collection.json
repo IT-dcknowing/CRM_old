@@ -1,0 +1,726 @@
+{
+  "info": {
+    "name": "TaskFlow - API Portail Clients (v1)",
+    "description": "Recette de l'API du Portail Clients. Renseigner les variables baseUrl et apiKey (environnement fourni), puis executer la collection dans l'ordre.\n\nContrat : openapi.yaml ; guide : GUIDE_INTEGRATION.md.\n\nChaque execution cree deux demandes de test (objet « Demande de recette Postman »).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{apiKey}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Controles communs a toutes les reponses du contrat",
+          "pm.test(\"Reponse JSON avec request_id\", () => {",
+          "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+          "    const json = pm.response.json();",
+          "    pm.expect(json.request_id).to.be.a(\"string\");",
+          "    pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.eql(json.request_id);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "externalId",
+      "value": ""
+    },
+    {
+      "key": "submittedAt",
+      "value": ""
+    },
+    {
+      "key": "clientEmail",
+      "value": ""
+    },
+    {
+      "key": "serviceCode",
+      "value": ""
+    },
+    {
+      "key": "reference",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Supervision",
+      "item": [
+        {
+          "name": "Ping",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ping",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ping"
+              ]
+            },
+            "description": "Verifie l'URL et la cle API. A utiliser pour la supervision."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 et version de l'API\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.data.api_version).to.eql(\"1.0\");",
+                  "    pm.expect(json.data.server_time).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ping sans cle -> 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ping",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ping"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 UNAUTHENTICATED\", () => {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.json().error.code).to.eql(\"UNAUTHENTICATED\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ping avec une cle invalide -> 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ping",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ping"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "tfp_invalide_cle",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 UNAUTHENTICATED\", () => {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.json().error.code).to.eql(\"UNAUTHENTICATED\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Referentiels",
+      "item": [
+        {
+          "name": "Lister les services et les limites",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/referentiels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "referentiels"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 et listes de valeurs\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data.services).to.be.an(\"array\");",
+                  "    pm.expect(data.request_types).to.be.an(\"array\");",
+                  "    pm.expect(data.limits.max_attachments).to.eql(5);",
+                  "    if (data.services.length) {",
+                  "        pm.collectionVariables.set(\"serviceCode\", data.services[0].code);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Transmettre une demande",
+      "item": [
+        {
+          "name": "Creer une demande -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"{{externalId}}\",\n  \"submitted_at\": \"{{submittedAt}}\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"{{clientEmail}}\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Demande de recette Postman\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Identifiant unique et stable de la demande : genere une seule fois, reutilise pour les renvois.",
+                  "const stamp = Date.now();",
+                  "pm.collectionVariables.set(\"externalId\", \"POSTMAN-\" + stamp);",
+                  "pm.collectionVariables.set(\"submittedAt\", new Date().toISOString().replace(/\\.\\d{3}Z$/, \"+00:00\"));",
+                  "if (!pm.environment.get(\"clientEmail\")) {",
+                  "    pm.collectionVariables.set(\"clientEmail\", \"recette+\" + stamp + \"@exemple.invalid\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 et reference TCK-AAAA-NNNN\", () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.duplicate).to.eql(false);",
+                  "    pm.expect(json.data.reference).to.match(/^TCK-\\d{4}-\\d{4,}$/);",
+                  "    pm.expect(json.data.external_id).to.eql(pm.collectionVariables.get(\"externalId\"));",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/tickets/\");",
+                  "    pm.collectionVariables.set(\"reference\", json.data.reference);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Renvoyer la meme demande -> 200 duplicate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"{{externalId}}\",\n  \"submitted_at\": \"{{submittedAt}}\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"{{clientEmail}}\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Demande de recette Postman\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200, duplicate: true, meme ticket\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.duplicate).to.eql(true);",
+                  "    pm.expect(json.data.reference).to.eql(pm.collectionVariables.get(\"reference\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Meme external_id, autre contenu -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"{{externalId}}\",\n  \"submitted_at\": \"{{submittedAt}}\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"{{clientEmail}}\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Un tout autre sujet\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 IDEMPOTENCY_CONFLICT\", () => {",
+                  "    pm.response.to.have.status(409);",
+                  "    pm.expect(pm.response.json().error.code).to.eql(\"IDEMPOTENCY_CONFLICT\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Demande avec une piece jointe PDF -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"{{externalId}}-PJ\",\n  \"submitted_at\": \"{{submittedAt}}\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"{{clientEmail}}\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Demande de recette Postman\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  },\n  \"attachments\": [\n    {\n      \"filename\": \"cahier-des-charges.pdf\",\n      \"mime_type\": \"application/pdf\",\n      \"content_base64\": \"JVBERi0xLjQKMSAwIG9iaiA8PCAvVHlwZSAvQ2F0YWxvZyA+PiBlbmRvYmoKdHJhaWxlciA8PCAvUm9vdCAxIDAgUiA+PgolJUVPRgo=\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 et une piece jointe recue\", () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(pm.response.json().data.attachments_received).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Suivre une demande",
+      "item": [
+        {
+          "name": "Consulter la demande -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{externalId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{externalId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 et statut\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data.reference).to.eql(pm.collectionVariables.get(\"reference\"));",
+                  "    pm.expect(data.status).to.be.oneOf([\"open\", \"todo\", \"in_progress\", \"pending\", \"resolved\", \"closed\"]);",
+                  "    pm.expect(data.status_label).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Demande inconnue -> 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/INCONNUE-0000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "INCONNUE-0000"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 NOT_FOUND\", () => {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.json().error.code).to.eql(\"NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Erreurs a gerer",
+      "item": [
+        {
+          "name": "Champ inconnu -> 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"{{externalId}}-422A\",\n  \"submitted_at\": \"{{submittedAt}}\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"{{clientEmail}}\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Demande de recette Postman\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  },\n  \"priorite\": \"urgent\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"422 VALIDATION_ERROR sur le champ inconnu\", () => {",
+                  "    pm.response.to.have.status(422);",
+                  "    const error = pm.response.json().error;",
+                  "    pm.expect(error.code).to.eql(\"VALIDATION_ERROR\");",
+                  "    pm.expect(error.details).to.have.property(\"priorite\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Champs invalides -> 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"{{externalId}}-422B\",\n  \"submitted_at\": \"29/12/2026\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"pas-un-email\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Demande de recette Postman\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"422 avec le detail par champ\", () => {",
+                  "    pm.response.to.have.status(422);",
+                  "    const details = pm.response.json().error.details;",
+                  "    pm.expect(details).to.have.property(\"client.email\");",
+                  "    pm.expect(details).to.have.property(\"submitted_at\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Faux PDF -> 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"{{externalId}}-422C\",\n  \"submitted_at\": \"{{submittedAt}}\",\n  \"client\": {\n    \"name\": \"Client Recette Postman\",\n    \"email\": \"{{clientEmail}}\",\n    \"phone\": \"+225 07 00 00 00 00\",\n    \"company\": \"Societe de recette\"\n  },\n  \"service\": \"{{serviceCode}}\",\n  \"subject\": \"Demande de recette Postman\",\n  \"description\": \"Demande envoyee par la collection Postman de recette.\\nElle peut etre supprimee.\",\n  \"metadata\": {\n    \"origine\": \"postman\"\n  },\n  \"attachments\": [\n    {\n      \"filename\": \"faux.pdf\",\n      \"mime_type\": \"application/pdf\",\n      \"content_base64\": \"Y2VjaSBuJ2VzdCBwYXMgdW4gUERG\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"422 : le contenu ne correspond pas au type annonce\", () => {",
+                  "    pm.response.to.have.status(422);",
+                  "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Corps non JSON -> 415",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "external_id=123"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"415 UNSUPPORTED_MEDIA_TYPE\", () => {",
+                  "    pm.response.to.have.status(415);",
+                  "    pm.expect(pm.response.json().error.code).to.eql(\"UNSUPPORTED_MEDIA_TYPE\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
